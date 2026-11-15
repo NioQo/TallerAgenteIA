@@ -50,6 +50,10 @@ Reparación realizada o por realizar en un vehículo. Al terminar, se registran 
 
 Importe registrado al cierre del trabajo como efectivamente cobrado. Es el valor que se usa en el resumen mensual de cobros, en lugar del total estimado del presupuesto.
 
+## Exportación de datos
+
+Copia descargable de los datos confirmados del taller (vehículos y clientes, presupuestos vigentes y sus repuestos, trabajos terminados con sus repuestos utilizados y catálogo de precios), pensada para analizarlos fuera del sistema, por ejemplo en una planilla. Contiene datos personales de clientes. No incluye borradores de presupuesto ni versiones históricas.
+
 ## Estado de presupuesto
 
 Situación administrativa del presupuesto en la demo: **pendiente**, **aprobado**, **rechazado** o **trabajo terminado**.

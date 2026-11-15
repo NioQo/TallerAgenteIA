@@ -76,7 +76,7 @@ Con `/presupuesto`, el mecánico inicia un presupuesto para un vehículo existen
 
 Con `/corregir`, selecciona un presupuesto pendiente y revisa o edita descripción, repuestos y mano de obra antes de confirmar. La confirmación genera otra versión con número y PDF propios; no modifica el documento anterior. El historial web muestra cada versión como vigente o histórica y permite descargar su PDF. Solo puede corregirse la versión vigente mientras esté pendiente.
 
-Los PDF son presupuestos (no facturas) y quedan guardados bajo `media/`; conserva esta carpeta junto con `db.sqlite3` al respaldar la demo. La identidad del taller impresa es ficticia hasta implementar la ampliación [Identidad FT MOTORS](.scratch/identidad-ft-motors/spec.md), que la reemplaza por los datos reales en los PDF nuevos sin modificar los ya emitidos.
+Los PDF son presupuestos (no facturas) y quedan guardados bajo `media/`; conserva esta carpeta junto con `db.sqlite3` al respaldar la demo. Los PDF nuevos llevan la identidad real de FT MOTORS ([ampliación Identidad FT MOTORS](.scratch/identidad-ft-motors/spec.md)); los PDF ya emitidos no se modifican.
 
 Si el proyecto ya tenía una base local previa, aplica la migración al actualizar con `.\.venv\Scripts\python.exe manage.py migrate`. No compartas el token con el proyecto ni con terceros. Si se expone, revócalo desde BotFather y configura el nuevo valor.
 
@@ -97,8 +97,8 @@ Implementadas (distintas del trabajo base de `.scratch/demo-taller/`):
 - [Asistente IA de Telegram para preparar presupuestos](.scratch/asistente-ia-presupuestos/spec.md): mensajes directos en texto, API de OpenAI, preguntas por datos faltantes, borrador recuperable y confirmación explícita. Se corrigió en [correcciones de revisión final](.scratch/correcciones-revision-final/spec.md).
 - [Rediseño profesional de la web](.scratch/rediseno-web/spec.md): presentación adaptable de acceso, inicio/listado, historial y resumen mensual, con identidad ficticia "Taller Norte" y paleta azul/naranja.
 
-Todavía no implementada:
+- [Identidad FT MOTORS y modo oscuro](.scratch/identidad-ft-motors/spec.md): identidad real de FT MOTORS en la web y en los PDF nuevos, estética negro/grafito, cromo y rojo, y botón para alternar entre modo híbrido y modo oscuro. **Reemplaza** la dirección visual del rediseño web anterior. Verificada en el PC y desplegada en la notebook el 2026-11-15, con verificación parcial (ver su ticket 04).
 
-- [Identidad FT MOTORS y modo oscuro](.scratch/identidad-ft-motors/spec.md): reemplaza la identidad ficticia por la real de FT MOTORS (web y PDF nuevos), restiliza el panel con la estética del taller (negro/grafito, cromo y rojo) y agrega un botón para alternar entre modo híbrido y modo oscuro. **Reemplaza** la dirección visual del rediseño web anterior. Hasta implementarse, la web y los PDF siguen mostrando la identidad ficticia actual.
+- [Exportación de datos a CSV](.scratch/exportacion-csv/spec.md): el botón "Exportar datos (CSV)" de la pantalla de inicio descarga un ZIP con seis CSV (vehículos, presupuestos vigentes, repuestos presupuestados, trabajos terminados, repuestos utilizados y catálogo de precios), con formato para Excel en español (`;`, coma decimal, UTF-8 con BOM). Siempre exporta todo, sin tener en cuenta los filtros. **El archivo contiene nombre y teléfono de los clientes**: trátalo como información personal, no lo compartas ni lo guardes en carpetas públicas. Implementada y desplegada en la notebook el 2026-11-15; la apertura en Excel y la descarga con datos reales fueron confirmadas por el usuario (ver tickets 02 y 03). Distinta de la demo base, que excluyó la exportación de datos.
 
 La demo continúa ejecutándose localmente como se describe arriba. El despliegue en VPS para clientes queda para una etapa futura separada.
