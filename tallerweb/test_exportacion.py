@@ -166,7 +166,11 @@ class ExportDataTests(TestCase):
     def test_button_only_on_dashboard(self):
         self.assertNotContains(self.client.get(reverse("login")), "Exportar datos")
         self.client.force_login(self.user)
-        self.assertContains(self.client.get(reverse("dashboard")), "Exportar datos (CSV)")
+        dashboard = self.client.get(reverse("dashboard"))
+        self.assertContains(dashboard, "Exportar datos (CSV)")
+        # role="button" is what makes theme.js activate the link with the Space key as well.
+        self.assertContains(dashboard, f'role="button" href="{reverse("export_data")}"')
+        self.assertContains(self.client.get(reverse("login")), "tallerweb/theme.js")
         self.assertNotContains(self.client.get(reverse("monthly_summary")), "Exportar datos")
         vehicle = self.make_vehicle()
         self.assertNotContains(self.client.get(reverse("vehicle_detail", args=[vehicle.pk])), "Exportar datos")

@@ -1,3 +1,17 @@
+// Links marked role="button" (e.g. the CSV export) also activate with Space, like a native button.
+document.addEventListener("keydown", function (event) {
+  var link = event.target;
+  if ((event.key === " " || event.code === "Space") && link.matches && link.matches('a[role="button"]')) {
+    event.preventDefault();
+  }
+});
+document.addEventListener("keyup", function (event) {
+  var link = event.target;
+  if ((event.key === " " || event.code === "Space") && link.matches && link.matches('a[role="button"]')) {
+    link.click();
+  }
+});
+
 (function () {
   var KEY = "ftm-theme";
   var root = document.documentElement;
