@@ -1,11 +1,13 @@
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Count, Sum
-from django.http import FileResponse, Http404, HttpResponseNotAllowed
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.http import require_safe
 from decimal import Decimal, InvalidOperation
 
+from tallerweb.export import build_export_zip, export_filename
 from tallerweb.models import Budget, CompletedWork, Vehicle, WorkItem
 from datetime import date
 
@@ -61,6 +63,14 @@ def dashboard(request):
     return render(request, "dashboard.html", {"vehicles": vehicles, "budgets": budgets,
                                                 "filters": filters, "filter_errors": errors,
                                                 "filters_active": any(filters.values())})
+
+
+@login_required
+@require_safe
+def export_data(request):
+    response = HttpResponse(build_export_zip(), content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="{export_filename()}"'
+    return response
 
 
 @login_required

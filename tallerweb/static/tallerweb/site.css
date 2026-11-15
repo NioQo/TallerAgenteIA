@@ -109,6 +109,7 @@ article + article { margin-top: 1rem; }
 .record-row small { display: block; margin-top: .15rem; color: var(--muted); }
 .record-date { flex: 0 0 auto; color: var(--muted); }
 .button-secondary { display: inline-flex; align-items: center; justify-content: center; }
+.export-action { margin: 0 0 1.25rem; }
 .text-link { flex: 0 0 auto; font-weight: 700; }
 .login-layout { max-width: 520px; padding: clamp(1.5rem, 5vw, 2.5rem); border-top: 6px solid var(--red); }
 .login-layout form { display: grid; align-items: stretch; gap: 1rem; }
