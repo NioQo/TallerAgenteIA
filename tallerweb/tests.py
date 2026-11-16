@@ -1386,6 +1386,129 @@ class BudgetModelAndWebTests(TestCase):
         self.assertNotIn(b"TALLER DEMO", content)
         self.assertNotIn(b"4000-0000", content)
 
+    def test_professional_pdf_contains_budget_details_and_omits_customer_phone(self):
+        from unittest.mock import patch
+        from pypdf import PdfReader
+        from io import BytesIO
+        from tallerweb.pdf import budget_pdf
+
+        self.vehicle.customer_name = "Municipalidad del Pilar"
+        self.vehicle.customer_phone = "555-CLIENTE-PRIVADO"
+        self.vehicle.customer_address = "Rivadavia 660, Pilar"
+        self.vehicle.customer_cuit = "30-99900582-5"
+        self.vehicle.color = "Blanca"
+        self.vehicle.save()
+        budget = Budget.objects.create(
+            vehicle=self.vehicle,
+            number="P-000321",
+            version=2,
+            description="Cambio de embrague",
+            labor_amount=Decimal("1050000.00"),
+            labor_observation="Ajuste y prueba",
+            total=Decimal("2987200.00"),
+        )
+        BudgetItem.objects.create(
+            budget=budget, description="Kit de embrague Luk / SKF", quantity=1,
+            unit_price=Decimal("1387000.00"), subtotal=Decimal("1387000.00"),
+        )
+        BudgetItem.objects.create(
+            budget=budget, description="Reparación volante", quantity=1,
+            unit_price=Decimal("250000.00"), subtotal=Decimal("250000.00"),
+            observation="Rectificado de volante, apoyo del disco y de placa",
+        )
+
+        with patch.dict("os.environ", {"TALLER_SIGNATURE_PATH": "ruta-inexistente/firma.png"}):
+            rendered = PdfReader(BytesIO(budget_pdf(budget)))
+        text = " ".join("\n".join(page.extract_text() or "" for page in rendered.pages).split())
+
+        for expected in (
+            "FT MOTORS", "PRESUPUESTO", "DOCUMENTO NO VÁLIDO COMO FACTURA", "P-000321",
+            "Versión 2", "Pilar,", "Municipalidad del Pilar", "Rivadavia 660, Pilar",
+            "30-99900582-5", "Referencia: Mecánica", "De nuestra mayor consideración",
+            "Cambio de embrague", "BB-123-CC", "Ford", "Ranger", "Blanca",
+            "Kit de embrague Luk / SKF", "Reparación volante",
+            "Rectificado de volante, apoyo del disco y de placa", "Ajuste y prueba",
+            "Germán Tomkowicz", "20-24786339-8", "TOTAL ARS", "2.987.200",
+            "Firma",
+        ):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, text)
+        self.assertNotIn("555-CLIENTE-PRIVADO", text)
+
+    def test_pdf_omits_missing_optional_details_and_uses_configured_signature(self):
+        from io import BytesIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from django.test import override_settings
+        from PIL import Image
+        from pypdf import PdfReader
+        from tallerweb.pdf import budget_pdf
+
+        budget = Budget.objects.create(
+            vehicle=self.vehicle,
+            number="P-SIN-OPCIONALES",
+            description="Revisión <del>segura</del>",
+            labor_amount=Decimal("500.00"),
+            total=Decimal("500.00"),
+        )
+        with TemporaryDirectory() as temp_dir:
+            signature_path = f"{temp_dir}/firma.png"
+            Image.new("RGB", (24, 12), color="black").save(signature_path)
+            with patch.dict("os.environ", {"TALLER_SIGNATURE_PATH": signature_path}):
+                rendered = PdfReader(BytesIO(budget_pdf(budget)))
+
+        text = "\n".join(page.extract_text() or "" for page in rendered.pages)
+        self.assertNotIn("CUIT:", text)
+        self.assertNotIn("Color:", text)
+        self.assertNotIn("Rivadavia", text)
+        self.assertIn("Revisión <del>segura</del>", text)
+        self.assertTrue(rendered.pages[0].images)
+
+        with TemporaryDirectory() as temp_dir:
+            media_dir = Path(temp_dir) / "media"
+            media_dir.mkdir()
+            private_signature = media_dir / "firma.png"
+            Image.new("RGB", (24, 12), color="black").save(private_signature)
+            with (
+                override_settings(MEDIA_ROOT=media_dir),
+                patch.dict("os.environ", {"TALLER_SIGNATURE_PATH": str(private_signature)}),
+            ):
+                protected_pdf = PdfReader(BytesIO(budget_pdf(budget)))
+        self.assertFalse(protected_pdf.pages[0].images)
+
+    def test_pdf_repeats_table_heading_when_long_observations_span_pages(self):
+        from io import BytesIO
+        from pypdf import PdfReader
+        from tallerweb.models import OBSERVATION_MAX_LENGTH
+        from tallerweb.pdf import budget_pdf
+
+        budget = Budget.objects.create(
+            vehicle=self.vehicle,
+            number="P-MULTIPAGINA",
+            description="Reparación completa",
+            labor_amount=Decimal("1000.00"),
+            total=Decimal("1000.00"),
+        )
+        BudgetItem.objects.bulk_create([
+            BudgetItem(
+                budget=budget,
+                description=f"Repuesto {index}",
+                quantity=1,
+                unit_price=Decimal("100.00"),
+                subtotal=Decimal("100.00"),
+                observation=("Observación larga de prueba " * 15)[:OBSERVATION_MAX_LENGTH],
+            )
+            for index in range(50)
+        ])
+
+        rendered = PdfReader(BytesIO(budget_pdf(budget)))
+
+        self.assertGreater(len(rendered.pages), 1)
+        for page in rendered.pages:
+            with self.subTest(page=page):
+                self.assertIn("Observaciones", page.extract_text() or "")
+
     def test_revision_keeps_previous_snapshot_and_both_pdfs_downloadable(self):
         from tempfile import TemporaryDirectory
         from tallerweb.management.commands.runbot import save_budget, save_budget_revision

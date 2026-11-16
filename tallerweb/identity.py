@@ -8,6 +8,8 @@ NAME = "FT MOTORS"
 TAGLINE = "Tu vehículo en manos expertas"
 PHONE = "+54 9 11 5429 6017"
 ADDRESS = "Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires"
+TITULAR = "Germán Tomkowicz"
+CUIT = "20-24786339-8"
 
 # Text logo used while no real file exists. To use a real logo, set
 # LOGO_STATIC_PATH to a path under static/ (SVG or transparent PNG), e.g.
@@ -20,6 +22,8 @@ IDENTITY = {
     "tagline": TAGLINE,
     "phone": PHONE,
     "address": ADDRESS,
+    "titular": TITULAR,
+    "cuit": CUIT,
     "logo_text": LOGO_TEXT,
     "logo_static_path": LOGO_STATIC_PATH,
 }
