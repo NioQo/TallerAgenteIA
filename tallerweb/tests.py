@@ -854,6 +854,146 @@ class VehicleWebTests(TestCase):
 
 
 class TelegramVehicleFlowTests(TransactionTestCase):
+    def test_ai_candidate_accepts_optional_vehicle_and_customer_fields(self):
+        from tallerweb.budget_ai import EXTRACTION_SCHEMA, validate_candidate
+
+        candidate = validate_candidate({
+            "plate": "AF812QO", "make": "Ford", "model": "Ranger",
+            "customer_type": "municipalidad", "customer_name": "Municipalidad del Pilar",
+            "customer_phone": "123", "color": "Blanca", "customer_address": "Rivadavia 660",
+            "customer_cuit": "30-99900582-5", "description": "Cambio de embrague",
+            "items": [], "labor_amount": "100", "labor_only": True, "uncertainties": [],
+        })
+
+        self.assertEqual(candidate["color"], "Blanca")
+        self.assertEqual(candidate["customer_address"], "Rivadavia 660")
+        self.assertEqual(candidate["customer_cuit"], "30-99900582-5")
+        self.assertEqual(candidate["uncertainties"], [])
+        self.assertTrue({"color", "customer_address", "customer_cuit"}.issubset(
+            EXTRACTION_SCHEMA["properties"]
+        ))
+        invalid = validate_candidate({
+            "color": None, "customer_address": None, "customer_cuit": "12-34",
+            "items": [], "uncertainties": [],
+        })
+        self.assertIsNone(invalid["customer_cuit"])
+        self.assertTrue(any("CUIT" in item for item in invalid["uncertainties"]))
+
+    def test_different_registered_optional_data_requires_explicit_replacement(self):
+        import asyncio
+        from unittest.mock import AsyncMock, Mock, patch
+        from tallerweb.management.commands.runbot import optional_data_callback, start_budget
+
+        vehicle = Vehicle.objects.create(
+            plate="CONFLICT-01", make="Ford", model="Ranger", color="Negra",
+            customer_type=Vehicle.CustomerType.PRIVATE, customer_name="Ana", customer_phone="123",
+        )
+        extracted = {
+            "plate": vehicle.plate, "make": vehicle.make, "model": vehicle.model,
+            "customer_type": vehicle.customer_type, "customer_name": vehicle.customer_name,
+            "customer_phone": vehicle.customer_phone, "color": "Blanca",
+            "customer_address": None, "customer_cuit": None, "description": "Reparación",
+            "items": [], "labor_amount": "100", "labor_only": True, "uncertainties": [],
+        }
+        context = Mock()
+        context.user_data = {"ai_budget": extracted}
+        update = Mock()
+        update.effective_user.id = 123456
+        update.effective_message.reply_text = AsyncMock()
+        with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"), \
+                patch("tallerweb.management.commands.runbot.show_budget_summary", new=AsyncMock()) as show_summary:
+            asyncio.run(start_budget(update, context))
+            self.assertIn("optional_replacement_vehicle", context.user_data)
+            self.assertIn("Negra → Blanca", update.effective_message.reply_text.await_args.args[0])
+
+            callback = Mock()
+            callback.effective_user.id = 123456
+            callback.callback_query.data = "optional:replace"
+            callback.callback_query.answer = AsyncMock()
+            callback.callback_query.edit_message_text = AsyncMock()
+            update.callback_query = callback.callback_query
+            asyncio.run(optional_data_callback(update, context))
+
+        show_summary.assert_awaited_once()
+        self.assertEqual(context.user_data["budget"]["optional_vehicle_updates"]["color"], "Blanca")
+
+    def test_new_vehicle_can_explicitly_accept_matching_customer_data(self):
+        import asyncio
+        from unittest.mock import AsyncMock, Mock, patch
+        from tallerweb.management.commands.runbot import customer_suggestion_callback
+
+        source = Vehicle.objects.create(
+            plate="SOURCE-01", make="Ford", model="Ranger", customer_type=Vehicle.CustomerType.MUNICIPALITY,
+            customer_name="Municipalidad del Pilar", customer_phone="555-1234",
+            customer_address="Rivadavia 660", customer_cuit="30-99900582-5",
+        )
+        context = Mock()
+        context.user_data = {
+            "plate": "NEW-001", "make": "Ford", "model": "Ranger",
+            "customer_name": source.customer_name, "customer_suggestion": source,
+        }
+        update = Mock()
+        update.effective_user.id = 123456
+        update.callback_query.data = "customer-suggestion:accept"
+        update.callback_query.answer = AsyncMock()
+        update.callback_query.edit_message_text = AsyncMock()
+        with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
+            asyncio.run(customer_suggestion_callback(update, context))
+
+        vehicle = Vehicle.objects.get(normalized_plate="NEW001")
+        self.assertEqual(vehicle.customer_type, Vehicle.CustomerType.MUNICIPALITY)
+        self.assertEqual(vehicle.customer_phone, "555-1234")
+        self.assertEqual(vehicle.customer_address, "Rivadavia 660")
+        self.assertEqual(vehicle.customer_cuit, "30-99900582-5")
+        self.assertEqual(Vehicle.objects.count(), 2)
+
+    def test_vehicle_guided_flow_can_skip_optional_fields_and_saves_them(self):
+        import asyncio
+        from unittest.mock import AsyncMock, Mock, patch
+        from tallerweb.management.commands.runbot import (
+            COLOR, CUSTOMER_ADDRESS, CUSTOMER_CUIT, collect_vehicle_field,
+        )
+
+        context = Mock()
+        update = Mock()
+        update.effective_user.id = 123456
+        update.effective_message.reply_text = AsyncMock()
+        state = {"vehicle_step": COLOR, "plate": "GUIDE-01", "make": "Ford", "model": "Ranger",
+                 "customer_type": Vehicle.CustomerType.PRIVATE,
+                 "customer_name": "Ana", "customer_phone": "123"}
+        context.user_data = state
+        with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
+            for step in (COLOR, CUSTOMER_ADDRESS, CUSTOMER_CUIT):
+                context.user_data["vehicle_step"] = step
+                update.effective_message.text = "/omitir"
+                awaitable = collect_vehicle_field(update, context)
+                asyncio.run(awaitable)
+
+        vehicle = Vehicle.objects.get(normalized_plate="GUIDE01")
+        self.assertEqual((vehicle.color, vehicle.customer_address, vehicle.customer_cuit), ("", "", ""))
+        self.assertEqual(context.user_data, {})
+
+    def test_optional_vehicle_data_is_written_with_confirmed_budget_only(self):
+        from tallerweb.management.commands.runbot import save_budget
+
+        vehicle = Vehicle.objects.create(
+            plate="OPTION-01", make="Ford", model="Ranger",
+            customer_type=Vehicle.CustomerType.PRIVATE, customer_name="Ana", customer_phone="123",
+        )
+        draft = {
+            "confirmation_key": str(uuid4()), "vehicle": vehicle, "description": "Cambio de aceite",
+            "labor_amount": Decimal("100"), "items": [],
+            "optional_vehicle_updates": {"color": "Blanca", "customer_address": "Rivadavia 660",
+                                         "customer_cuit": "30-99900582-5"},
+        }
+
+        self.assertEqual((vehicle.color, vehicle.customer_address, vehicle.customer_cuit), ("", "", ""))
+        budget = save_budget.__wrapped__(draft)
+        vehicle.refresh_from_db()
+        self.assertEqual(budget.vehicle_id, vehicle.pk)
+        self.assertEqual((vehicle.color, vehicle.customer_address, vehicle.customer_cuit),
+                         ("Blanca", "Rivadavia 660", "30-99900582-5"))
+
     def test_empty_required_field_prompts_for_correction_without_saving(self):
         import asyncio
         from unittest.mock import AsyncMock, Mock, patch
@@ -905,6 +1045,9 @@ class TelegramVehicleFlowTests(TransactionTestCase):
             await choose_customer_type(callback_update, context)
             await send_text(f"Cliente {plate}", state)
             await send_text("555-0100", state)
+            await send_text("/omitir", state)
+            await send_text("/omitir", state)
+            await send_text("/omitir", state)
 
         context = Mock()
         with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
@@ -1753,6 +1896,81 @@ class PartCatalogTests(TransactionTestCase):
 
         self.assertEqual(context.user_data["budget"]["items"][0]["unit_price"], Decimal("18000.00"))
         self.assertEqual(PartCatalog.objects.get().suggested_unit_price, Decimal("18000.00"))
+
+
+class BudgetObservationTests(TestCase):
+    def setUp(self):
+        self.vehicle = Vehicle.objects.create(
+            plate="OBS-123", make="Ford", model="Ranger",
+            customer_type=Vehicle.CustomerType.PRIVATE, customer_name="Cliente", customer_phone="123",
+        )
+
+    def test_ai_observation_correction_preserves_other_fields_and_defaults_missing_quantity(self):
+        from tallerweb.budget_ai import merge_correction
+
+        previous = {"items": [
+            {"description": "Discos", "quantity": 2, "unit_price": Decimal("100"),
+             "total_price": None, "observation": None},
+            {"description": "Filtro", "quantity": 1, "unit_price": Decimal("50"),
+             "total_price": None, "observation": None},
+        ], "labor_amount": Decimal("25"), "labor_observation": None, "uncertainties": []}
+        correction = {"items": [
+            {"description": "Discos", "quantity": None, "unit_price": None,
+             "total_price": None, "observation": "Rectificado"},
+        ], "labor_observation": None, "uncertainties": []}
+
+        merged = merge_correction(previous, correction)
+        self.assertEqual(merged["items"][0]["quantity"], 2)
+        self.assertEqual(merged["items"][0]["unit_price"], Decimal("100"))
+        self.assertEqual(merged["items"][0]["observation"], "Rectificado")
+        self.assertEqual(merged["items"][1], previous["items"][1])
+        self.assertEqual(merged["labor_amount"], Decimal("25"))
+
+        defaulted = merge_correction(
+            {"items": [], "uncertainties": []},
+            {"items": [{"description": "Filtro", "quantity": None, "unit_price": Decimal("50"),
+                        "total_price": None, "observation": None}], "uncertainties": []},
+        )
+        self.assertEqual(defaulted["items"][0]["quantity"], 1)
+
+    def test_observation_length_is_rejected_without_truncation(self):
+        from tallerweb.budget_ai import validate_candidate
+        from tallerweb.models import OBSERVATION_MAX_LENGTH
+
+        candidate = validate_candidate({
+            "items": [{"description": "Filtro", "quantity": 1, "unit_price": 10,
+                       "total_price": None, "observation": "x" * (OBSERVATION_MAX_LENGTH + 1)}],
+            "uncertainties": [],
+        })
+        self.assertEqual(len(candidate["items"][0]["observation"]), OBSERVATION_MAX_LENGTH + 1)
+        self.assertTrue(any("observación supera" in text for text in candidate["uncertainties"]))
+
+    def test_observations_persist_and_revision_does_not_mutate_previous_budget(self):
+        from tempfile import TemporaryDirectory
+        from django.test import override_settings
+        from tallerweb.management.commands.runbot import save_budget, save_budget_revision
+
+        with TemporaryDirectory() as media_dir, override_settings(MEDIA_ROOT=media_dir):
+            original = save_budget.__wrapped__({
+                "confirmation_key": uuid4(), "vehicle": self.vehicle, "description": "Trabajo",
+                "labor_amount": Decimal("25"), "labor_observation": "Mano",
+                "items": [{"description": "Filtro", "quantity": 1, "unit_price": Decimal("50"),
+                           "observation": "Anterior"}],
+            })
+            original_item = original.items.get()
+            revision = save_budget_revision.__wrapped__(original.pk, {
+                "confirmation_key": uuid4(), "description": "Trabajo",
+                "labor_amount": Decimal("25"), "labor_observation": "Nueva mano",
+                "items": [{"description": "Filtro", "quantity": 1, "unit_price": Decimal("50"),
+                           "observation": "Nueva"}],
+            })
+
+        original_item.refresh_from_db()
+        revised_item = revision.items.get()
+        self.assertEqual(original_item.observation, "Anterior")
+        self.assertEqual(original.labor_observation, "Mano")
+        self.assertEqual(revised_item.observation, "Nueva")
+        self.assertEqual(revision.labor_observation, "Nueva mano")
 
 
 class MonthlySummaryTests(TransactionTestCase):

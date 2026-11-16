@@ -20,6 +20,7 @@ Se centraliza en un único lugar, usado por la web y por el PDF, y reemplazable 
 - **Dirección:** Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires
 - **Logotipo:** de texto "FT MOTORS", mayúsculas, cursiva pesada, efecto plateado/cromado. El archivo real del logo (SVG o PNG transparente) está pendiente; debe poder sustituirse en un solo lugar.
 - No se agregan datos fiscales (CUIT, IVA), email, horarios ni redes: el PDF es un presupuesto, no una factura.
+  - _Ampliación posterior:_ [Presupuesto profesional y repuestos](../presupuesto-profesional-y-repuestos/spec.md) (pendiente) agrega a la identidad el titular y el CUIT del taller para el pie del PDF, y rediseña el PDF completo. Lo implementado en esta especificación no cambia.
 
 ## Alcance
 

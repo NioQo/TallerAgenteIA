@@ -84,3 +84,9 @@ Restauración de prueba, siempre en carpeta nueva:
 - Confirmar que la clave `taller.key` está guardada fuera de la notebook (gestor de contraseñas o USB).
   Sin ella los backups no se recuperan.
 - Revisar `~/backup.log` para confirmar que el cron de las 03:30 corre.
+- Ampliación presupuesto profesional desplegada el 2026-11-16 (migraciones 0009 y 0010 aplicadas; backup previo `taller-20261116-042637.zip.enc`; código anterior en `~/codigo-previo/codigo-20261116.tgz`). Los PDF salen con la firma de reemplazo hasta que se configure la real.
+- Firma escaneada del titular para los PDF ([ampliación presupuesto profesional](../.scratch/presupuesto-profesional-y-repuestos/spec.md), ticket 08, **pendiente**: no hay archivo de firma ni `TALLER_SIGNATURE_PATH` en el `.env`):
+  - Colocarla fuera de `~/TallerAgenteIA` y de git, con permisos restringidos, y agregar su ruta al `.env`.
+  - Confirmar que el backup la cubre o guardar una copia aparte.
+  - No servirla por la web.
+  - Esa ampliación trae migraciones: hacer un backup manual antes de `migrate`.

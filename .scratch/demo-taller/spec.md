@@ -23,6 +23,8 @@ Esta especificación describe la demo base ya construida; no incluye la futura i
 
 Ampliación posterior: [Identidad FT MOTORS y modo oscuro](../identidad-ft-motors/spec.md) (todavía no implementada) reemplaza la identidad ficticia por la real del taller, en la web y en los PDF nuevos, y restiliza el panel.
 
+Ampliación posterior: [Presupuesto profesional, observaciones y gestión de repuestos](../presupuesto-profesional-y-repuestos/spec.md) (todavía no implementada) rediseña el PDF nuevo según el presupuesto en Excel del taller, agrega observaciones por renglón y datos opcionales (color, dirección y CUIT), y permite gestionar el catálogo de precios desde la web y el bot. Sigue sin aplicar márgenes automáticos. Esta especificación base no se modifica.
+
 ## Flujo para crear un presupuesto
 
 1. El mecánico inicia un presupuesto en Telegram e identifica el vehículo por patente.

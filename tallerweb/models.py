@@ -3,6 +3,9 @@ import uuid
 
 from django.db import models
 
+# Longest observation accepted per budget line. Longer text is rejected, never truncated.
+OBSERVATION_MAX_LENGTH = 300
+
 
 def normalize_plate(value: str) -> str:
     """Return the canonical form used to identify a vehicle by its plate."""
@@ -18,9 +21,12 @@ class Vehicle(models.Model):
     normalized_plate = models.CharField("patente normalizada", max_length=20, unique=True, editable=False)
     make = models.CharField("marca", max_length=100)
     model = models.CharField("modelo", max_length=100)
+    color = models.CharField("color", max_length=50, blank=True, default="")
     customer_type = models.CharField("tipo de cliente", max_length=20, choices=CustomerType.choices)
     customer_name = models.CharField("nombre del cliente", max_length=200)
     customer_phone = models.CharField("teléfono del cliente", max_length=50)
+    customer_address = models.CharField("dirección del cliente", max_length=300, blank=True, default="")
+    customer_cuit = models.CharField("CUIT del cliente", max_length=13, blank=True, default="")
     created_at = models.DateTimeField("fecha de registro", auto_now_add=True)
 
     class Meta:
@@ -53,6 +59,8 @@ class Budget(models.Model):
     created_at = models.DateTimeField("fecha", auto_now_add=True)
     description = models.TextField("descripción del trabajo")
     labor_amount = models.DecimalField("mano de obra", max_digits=12, decimal_places=2)
+    labor_observation = models.CharField("observación de la mano de obra", max_length=OBSERVATION_MAX_LENGTH,
+                                         blank=True, default="")
     total = models.DecimalField("total", max_digits=12, decimal_places=2)
     status = models.CharField("estado", max_length=20, choices=Status.choices, default=Status.PENDING)
     pdf = models.FileField("PDF del presupuesto", upload_to="presupuestos/", blank=True)
@@ -72,6 +80,7 @@ class BudgetItem(models.Model):
     quantity = models.PositiveIntegerField("cantidad")
     unit_price = models.DecimalField("precio unitario", max_digits=12, decimal_places=2)
     subtotal = models.DecimalField("subtotal", max_digits=12, decimal_places=2)
+    observation = models.CharField("observación", max_length=OBSERVATION_MAX_LENGTH, blank=True, default="")
 
     class Meta:
         ordering = ["pk"]

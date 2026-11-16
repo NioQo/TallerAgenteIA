@@ -6,6 +6,8 @@ Permitir que el Operador de Telegram describa en lenguaje natural un presupuesto
 
 Esta es una ampliación posterior e independiente de la demo base descrita en [Demo de presupuestos para taller](../demo-taller/spec.md). No afirma que la IA ni la persistencia de borradores estén implementadas.
 
+Ampliación posterior (pendiente): [Presupuesto profesional y repuestos](../presupuesto-profesional-y-repuestos/spec.md) cambia dos reglas de esta especificación. Los mensajes se clasifican por intención (presupuesto o catálogo de precios) y un renglón sin cantidad mencionada vale 1. También agrega observaciones y datos opcionales a la extracción.
+
 ## Alcance
 
 - Una única cuenta numérica autorizada de Telegram, que en la demo puede utilizar el mecánico o su ayudante.
