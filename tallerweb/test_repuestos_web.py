@@ -1,0 +1,123 @@
+from datetime import datetime, timezone as dt_timezone
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.test import Client, TestCase
+from django.urls import reverse
+
+from tallerweb.models import Budget, BudgetItem, PartCatalog, Vehicle
+
+
+class PartWebTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="admin", password="Strong-password-92")
+        self.client.force_login(self.user)
+        self.kit = PartCatalog.objects.create(description="Kit de Embrague", suggested_unit_price=Decimal("1387000"))
+        self.filtro = PartCatalog.objects.create(description="Filtro de aceite", suggested_unit_price=Decimal("5000"))
+
+    def test_urls_require_login_and_get_changes_nothing(self):
+        anon = Client()
+        for name, args in (("part_list", []), ("part_create", []), ("part_edit", [self.kit.pk]),
+                           ("part_delete", [self.kit.pk])):
+            response = anon.get(reverse(name, args=args))
+            self.assertEqual(response.status_code, 302)
+            self.assertIn("/accounts/login/", response["Location"])
+        self.assertEqual(anon.post(reverse("part_delete", args=[self.kit.pk])).status_code, 302)
+        self.assertEqual(anon.post(reverse("part_create"), {"name": "X", "price": "1"}).status_code, 302)
+        self.assertEqual(PartCatalog.objects.count(), 2)
+        self.client.get(reverse("part_delete", args=[self.kit.pk]))
+        self.client.get(reverse("part_edit", args=[self.kit.pk]))
+        self.client.get(reverse("part_create"))
+        self.assertEqual(PartCatalog.objects.count(), 2)
+
+    def test_list_is_alphabetical_with_price_date_and_current_page(self):
+        response = self.client.get(reverse("part_list"))
+        self.assertContains(response, 'aria-current="page"')
+        self.assertContains(response, "1387000,00")
+        content = response.content.decode()
+        self.assertLess(content.index("Filtro de aceite"), content.index("Kit de Embrague"))
+        self.assertContains(response, self.kit.updated_at.astimezone().strftime("%d/%m/%Y"))
+
+    def test_search_by_part_of_name_ignores_case(self):
+        response = self.client.get(reverse("part_list"), {"q": "EMBRAG"})
+        self.assertContains(response, "Kit de Embrague")
+        self.assertNotContains(response, "Filtro de aceite")
+        self.assertContains(self.client.get(reverse("part_list"), {"q": "zzz"}), "No se encontraron repuestos")
+
+    def test_empty_state(self):
+        PartCatalog.objects.all().delete()
+        self.assertContains(self.client.get(reverse("part_list")), "Todavía no hay repuestos")
+
+    def test_create(self):
+        response = self.client.post(reverse("part_create"), {"name": "  Bomba de agua ", "price": "1250.50"})
+        self.assertRedirects(response, reverse("part_list"))
+        part = PartCatalog.objects.get(description="Bomba de agua")
+        self.assertEqual(part.suggested_unit_price, Decimal("1250.50"))
+
+    def test_create_rejects_case_insensitive_duplicate(self):
+        response = self.client.post(reverse("part_create"), {"name": "kit de embrague", "price": "1"})
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "Ya existe un repuesto con ese nombre", status_code=400)
+        self.assertEqual(PartCatalog.objects.count(), 2)
+
+    def test_rename_rejects_duplicate_but_allows_same_name_and_case_change(self):
+        url = reverse("part_edit", args=[self.filtro.pk])
+        self.assertEqual(self.client.post(url, {"name": "KIT DE EMBRAGUE", "price": "1"}).status_code, 400)
+        self.assertRedirects(self.client.post(url, {"name": "FILTRO DE ACEITE", "price": "6000"}),
+                             reverse("part_list"))
+        self.filtro.refresh_from_db()
+        self.assertEqual(self.filtro.description, "FILTRO DE ACEITE")
+
+    def test_invalid_names_and_prices(self):
+        url = reverse("part_create")
+        cases = [("", "1"), ("   ", "1"), ("x" * 201, "1"), ("Nuevo", ""), ("Nuevo", "abc"), ("Nuevo", "-1"),
+                 ("Nuevo", "1.234"), ("Nuevo", "10000000000"), ("Nuevo", "NaN"), ("Nuevo", "Infinity")]
+        for name, price in cases:
+            with self.subTest(name=name[:10], price=price):
+                self.assertEqual(self.client.post(url, {"name": name, "price": price}).status_code, 400)
+        self.assertEqual(PartCatalog.objects.count(), 2)
+        self.assertContains(self.client.post(url, {"name": "Nuevo", "price": "-1"}), "field-error", status_code=400)
+
+    def test_boundary_prices_are_accepted(self):
+        for index, price in enumerate(("0", "0.00", "9999999999.99")):
+            self.client.post(reverse("part_create"), {"name": f"Borde {index}", "price": price})
+        self.assertEqual(PartCatalog.objects.count(), 5)
+
+    def test_edit_price_updates_timestamp_and_leaves_budgets_untouched(self):
+        vehicle = Vehicle.objects.create(plate="AA111AA", make="Ford", model="Ranger",
+                                         customer_type=Vehicle.CustomerType.PRIVATE,
+                                         customer_name="Ana", customer_phone="1")
+        budget = Budget.objects.create(vehicle=vehicle, number="P-000001", description="Embrague",
+                                       labor_amount=Decimal("1"), total=Decimal("1387001"))
+        BudgetItem.objects.create(budget=budget, description="Kit de Embrague", quantity=1,
+                                  unit_price=Decimal("1387000"), subtotal=Decimal("1387000"))
+        PartCatalog.objects.filter(pk=self.kit.pk).update(updated_at=datetime(2020, 1, 1, tzinfo=dt_timezone.utc))
+        self.client.post(reverse("part_edit", args=[self.kit.pk]), {"name": "Kit de Embrague", "price": "1450000"})
+        self.kit.refresh_from_db()
+        self.assertEqual(self.kit.suggested_unit_price, Decimal("1450000.00"))
+        self.assertGreater(self.kit.updated_at.year, 2020)
+        item = BudgetItem.objects.get(budget=budget)
+        budget.refresh_from_db()
+        self.assertEqual(item.unit_price, Decimal("1387000.00"))
+        self.assertEqual(budget.total, Decimal("1387001.00"))
+
+    def test_delete_requires_confirmation_post(self):
+        url = reverse("part_delete", args=[self.kit.pk])
+        self.assertContains(self.client.get(url), "Sí, eliminar")
+        self.assertTrue(PartCatalog.objects.filter(pk=self.kit.pk).exists())
+        self.assertRedirects(self.client.post(url), reverse("part_list"))
+        self.assertFalse(PartCatalog.objects.filter(pk=self.kit.pk).exists())
+
+    def test_missing_part_is_404(self):
+        for name in ("part_edit", "part_delete"):
+            self.assertEqual(self.client.get(reverse(name, args=[9999])).status_code, 404)
+
+    def test_post_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        self.assertEqual(client.post(reverse("part_create"), {"name": "X", "price": "1"}).status_code, 403)
+        self.assertEqual(client.post(reverse("part_delete", args=[self.kit.pk])).status_code, 403)
+        self.assertEqual(PartCatalog.objects.count(), 2)
+
+    def test_nav_link_present_on_other_pages(self):
+        self.assertContains(self.client.get(reverse("dashboard")), reverse("part_list"))

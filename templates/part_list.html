@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Repuestos{% endblock %}
+{% block content %}
+  <header class="dashboard-heading">
+    <div>
+      <p class="eyebrow">Catálogo de precios</p>
+      <h1 class="page-title">Repuestos</h1>
+      <p class="page-intro">Último precio conocido de cada repuesto. Cambiarlo aquí no modifica presupuestos, trabajos ni PDF ya emitidos.</p>
+    </div>
+    <p><a class="button" href="{% url 'part_create' %}">Nuevo repuesto</a></p>
+  </header>
+  <section class="panel" aria-labelledby="part-search-heading">
+    <h2 id="part-search-heading">Buscar por nombre</h2>
+    <form class="part-search-form" method="get" action="{% url 'part_list' %}">
+      <label for="part-search">Nombre del repuesto <input id="part-search" type="search" name="q" value="{{ query }}" autocomplete="off"></label>
+      <button type="submit">Buscar</button>
+      {% if query %}<a href="{% url 'part_list' %}">Limpiar búsqueda</a>{% endif %}
+    </form>
+  </section>
+  <section class="results-section" aria-labelledby="part-list-heading">
+    <h2 id="part-list-heading">Listado</h2>
+    {% if parts %}
+      <div class="table-scroll">
+        <table class="part-table">
+          <caption class="visually-hidden">Repuestos del catálogo de precios, en orden alfabético</caption>
+          <thead><tr><th scope="col">Repuesto</th><th scope="col" class="num">Último precio (ARS)</th><th scope="col">Última actualización</th><th scope="col">Acciones</th></tr></thead>
+          <tbody>
+            {% for part in parts %}
+              <tr>
+                <th scope="row">{{ part.description }}</th>
+                <td class="num">{{ part.suggested_unit_price|floatformat:2 }}</td>
+                <td>{{ part.updated_at|date:"d/m/Y H:i" }}</td>
+                <td class="part-actions">
+                  <a class="button button-secondary" href="{% url 'part_edit' part.pk %}">Editar<span class="visually-hidden"> {{ part.description }}</span></a>
+                  <a class="button button-secondary" href="{% url 'part_delete' part.pk %}">Eliminar<span class="visually-hidden"> {{ part.description }}</span></a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif catalog_empty %}
+      <p class="empty-state">Todavía no hay repuestos en el catálogo. Se agregan al confirmar presupuestos o con "Nuevo repuesto".</p>
+    {% else %}
+      <p class="empty-state">No se encontraron repuestos con ese nombre.</p>
+    {% endif %}
+  </section>
+{% endblock %}

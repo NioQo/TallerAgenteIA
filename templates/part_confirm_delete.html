@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Eliminar repuesto{% endblock %}
+{% block content %}
+  <header class="vehicle-heading">
+    <p class="eyebrow"><a href="{% url 'part_list' %}">← Volver a repuestos</a></p>
+    <h1 class="page-title">Eliminar repuesto</h1>
+  </header>
+  <form class="part-form" method="post">
+    {% csrf_token %}
+    <p>¿Eliminar <strong>{{ part.description }}</strong> (ARS {{ part.suggested_unit_price|floatformat:2 }}) del catálogo de precios?</p>
+    <p>Dejará de sugerirse. Los presupuestos, trabajos y PDF existentes no cambian.</p>
+    <div class="form-actions">
+      <button type="submit">Sí, eliminar</button>
+      <a class="button button-secondary" href="{% url 'part_list' %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

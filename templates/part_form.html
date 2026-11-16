@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% if part %}Editar repuesto{% else %}Nuevo repuesto{% endif %}{% endblock %}
+{% block content %}
+  <header class="vehicle-heading">
+    <p class="eyebrow"><a href="{% url 'part_list' %}">← Volver a repuestos</a></p>
+    <h1 class="page-title">{% if part %}Editar repuesto{% else %}Nuevo repuesto{% endif %}</h1>
+    <p class="page-intro">El precio guardado es solo una referencia: los presupuestos existentes conservan sus propios precios.</p>
+  </header>
+  <form class="part-form" method="post" novalidate>
+    {% csrf_token %}
+    <label for="part-name">Nombre del repuesto
+      <input id="part-name" name="name" value="{{ values.name }}" maxlength="200" required autocomplete="off" {% if errors.name %}aria-invalid="true" aria-describedby="part-name-error"{% endif %}>
+    </label>
+    {% if errors.name %}<p class="field-error" id="part-name-error" role="alert">{{ errors.name }}</p>{% endif %}
+    <label for="part-price">Precio (ARS)
+      <input id="part-price" type="number" name="price" value="{{ values.price }}" min="0" step="0.01" inputmode="decimal" required {% if errors.price %}aria-invalid="true" aria-describedby="part-price-error"{% endif %}>
+    </label>
+    {% if errors.price %}<p class="field-error" id="part-price-error" role="alert">{{ errors.price }}</p>{% endif %}
+    <div class="form-actions">
+      <button type="submit">{% if part %}Guardar cambios{% else %}Crear repuesto{% endif %}</button>
+      <a class="button button-secondary" href="{% url 'part_list' %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

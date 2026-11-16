@@ -1,5 +1,5 @@
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Sum
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
@@ -8,7 +8,7 @@ from django.views.decorators.http import require_safe
 from decimal import Decimal, InvalidOperation
 
 from tallerweb.export import build_export_zip, export_filename
-from tallerweb.models import Budget, CompletedWork, Vehicle, WorkItem
+from tallerweb.models import Budget, CompletedWork, PartCatalog, Vehicle, WorkItem
 from datetime import date
 
 
@@ -205,3 +205,93 @@ def budget_pdf_download(request, pk):
         raise Http404("El PDF todavía no está disponible.")
     return FileResponse(budget.pdf.open("rb"), as_attachment=True, filename=f"{budget.number}.pdf",
                         content_type="application/pdf")
+
+
+MAX_PART_PRICE = Decimal("9999999999.99")
+
+
+def _part_form_errors(name, raw_price, exclude_pk=None):
+    """Validate a catalog part submission. Returns (name, price, errors)."""
+    errors = {}
+    name = (name or "").strip()
+    if not name:
+        errors["name"] = "Escribe el nombre del repuesto."
+    elif len(name) > 200:
+        errors["name"] = "El nombre admite hasta 200 caracteres."
+    else:
+        folded = name.casefold()
+        if any(existing.casefold() == folded
+               for existing in PartCatalog.objects.exclude(pk=exclude_pk).values_list("description", flat=True)):
+            errors["name"] = "Ya existe un repuesto con ese nombre."
+    price = None
+    try:
+        price = Decimal((raw_price or "").strip())
+        if (not price.is_finite() or price < 0 or price > MAX_PART_PRICE
+                or price != price.quantize(Decimal("0.01"))):
+            raise InvalidOperation
+    except (InvalidOperation, ValueError):
+        price = None
+        errors["price"] = ("El precio debe ser un número no negativo, con hasta dos decimales "
+                           "y no mayor a 9.999.999.999,99.")
+    return name, price, errors
+
+
+@login_required
+def part_list(request):
+    query = request.GET.get("q", "").strip()
+    parts = PartCatalog.objects.all()
+    if query:
+        needle = query.casefold()
+        parts = [part for part in parts if needle in part.description.casefold()]
+    return render(request, "part_list.html", {"parts": parts, "query": query,
+                                               "catalog_empty": not PartCatalog.objects.exists()})
+
+
+@login_required
+def part_create(request):
+    values = {"name": "", "price": ""}
+    errors = {}
+    if request.method == "POST":
+        values = {"name": request.POST.get("name", ""), "price": request.POST.get("price", "")}
+        name, price, errors = _part_form_errors(values["name"], values["price"])
+        if not errors:
+            try:
+                with transaction.atomic():
+                    PartCatalog.objects.create(description=name, suggested_unit_price=price)
+            except IntegrityError:
+                errors["name"] = "Ya existe un repuesto con ese nombre."
+            else:
+                return redirect("part_list")
+    return render(request, "part_form.html", {"values": values, "errors": errors, "part": None},
+                  status=400 if errors else 200)
+
+
+@login_required
+def part_edit(request, pk):
+    part = get_object_or_404(PartCatalog, pk=pk)
+    values = {"name": part.description, "price": f"{part.suggested_unit_price:.2f}"}
+    errors = {}
+    if request.method == "POST":
+        values = {"name": request.POST.get("name", ""), "price": request.POST.get("price", "")}
+        name, price, errors = _part_form_errors(values["name"], values["price"], exclude_pk=part.pk)
+        if not errors:
+            try:
+                with transaction.atomic():
+                    part.description = name
+                    part.suggested_unit_price = price
+                    part.save()
+            except IntegrityError:
+                errors["name"] = "Ya existe un repuesto con ese nombre."
+            else:
+                return redirect("part_list")
+    return render(request, "part_form.html", {"values": values, "errors": errors, "part": part},
+                  status=400 if errors else 200)
+
+
+@login_required
+def part_delete(request, pk):
+    part = get_object_or_404(PartCatalog, pk=pk)
+    if request.method == "POST":
+        part.delete()
+        return redirect("part_list")
+    return render(request, "part_confirm_delete.html", {"part": part})
