@@ -238,6 +238,10 @@ article + article { margin-top: 1rem; }
   .vehicle-facts dl { grid-template-columns: max-content minmax(0, 1fr); }
 }
 
+@media (min-width: 601px) and (max-width: 800px) {
+  .dashboard-heading { align-items: flex-start; flex-direction: column; }
+}
+
 /* Repuestos (catálogo de precios) */
 .part-search-form { display: grid; grid-template-columns: minmax(0, 2fr) auto auto; align-items: end; gap: 1rem; }
 .part-search-form > label { min-width: 0; }
