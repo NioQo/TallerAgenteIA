@@ -1201,6 +1201,32 @@ async def collect_vehicle_field(update: Update, context: ContextTypes.DEFAULT_TY
         await message.reply_text(format_vehicle(vehicle, "Vehículo registrado correctamente."))
 
 
+@sync_to_async
+def registered_plate_in(text):
+    """Return the first word of the text that is the plate of a registered vehicle, else None."""
+    words = re.findall(r"[A-Za-z0-9-]{4,12}", text)
+    by_normalized = {}
+    for word in words:
+        by_normalized.setdefault(normalize_plate(word), word)
+    matches = set(Vehicle.objects.filter(normalized_plate__in=list(by_normalized))
+                  .values_list("normalized_plate", flat=True))
+    return next((normalized for normalized in by_normalized if normalized in matches), None)
+
+
+async def fill_registered_plate(candidate, text):
+    """When the AI returns no plate but the text names a registered one, use it (never guess unknown ones)."""
+    if candidate.get("plate"):
+        return candidate
+    normalized = await registered_plate_in(text)
+    if normalized is None:
+        return candidate
+    vehicle = await find_vehicle(normalized)
+    candidate = {**candidate, "plate": vehicle.plate}
+    if normalize_plate(str(candidate.get("description") or "")) == normalized:
+        candidate["description"] = None
+    return candidate
+
+
 async def collect_ai_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
     if not is_authorized(update):
@@ -1223,6 +1249,7 @@ async def collect_ai_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) 
             context.user_data.pop("ai_budget", None)
         await handle_part_intent(message, context, intent)
         return
+    candidate = await fill_registered_plate(candidate, message.text or "")
     draft = merge_correction(draft, candidate)
     context.user_data["ai_budget"] = draft
     await save_active_draft(draft)
@@ -1530,10 +1557,15 @@ async def handle_part_intent(message, context, intent):
             "el precio de un repuesto? Escríbelo de nuevo, o usa /repuesto para el asistente guiado."
         )
         return
-    await process_part_request(message, context, kind, intent.get("part_name"), intent.get("part_price"))
+    # A number in the text that the AI did not turn into a price (negative, zero, absurd) deserves an
+    # explanation, not the generic question.
+    unreadable_price = (kind != "query" and intent.get("part_price") is None
+                        and any(character.isdigit() for character in (message.text or "")))
+    await process_part_request(message, context, kind, intent.get("part_name"), intent.get("part_price"),
+                               unreadable_price=unreadable_price)
 
 
-async def process_part_request(message, context, kind, name, price):
+async def process_part_request(message, context, kind, name, price, unreadable_price=False):
     """Resolve a part by name and answer, ask which part is meant, or show a summary to confirm."""
     try:
         name = part_ops.clean_name(name)
@@ -1542,6 +1574,11 @@ async def process_part_request(message, context, kind, name, price):
                                  "\"¿cuánto tengo el kit de embrague?\".")
         return
     if kind != "query":
+        if price is None and unreadable_price:
+            await message.reply_text(f"No pude tomar un precio válido para {name}: debe ser un importe mayor que "
+                                     "cero y razonable. ¿Cuál es el precio unitario? Envíalo junto con el nombre, "
+                                     "por ejemplo: \"el kit de embrague sale 1450000\".")
+            return
         if price is None:
             await message.reply_text(f"¿Cuál es el precio unitario de {name}? Envíalo junto con el nombre, "
                                      "por ejemplo: \"el kit de embrague sale 1450000\".")

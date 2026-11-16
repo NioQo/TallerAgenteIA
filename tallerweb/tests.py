@@ -429,6 +429,7 @@ class BudgetAIExtractionTests(TestCase):
         with (patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"),
               patch("tallerweb.management.commands.runbot.extract_budget", new=AsyncMock(return_value=candidate)) as extract,
               patch("tallerweb.management.commands.runbot.find_catalog_part", new=AsyncMock(return_value=None)),
+              patch("tallerweb.management.commands.runbot.registered_plate_in", new=AsyncMock(return_value=None)),
               patch("tallerweb.management.commands.runbot.save_active_draft", new=AsyncMock()) as save,
               patch("tallerweb.management.commands.runbot.show_ai_budget_draft", new=AsyncMock())):
             asyncio.run(collect_ai_budget(update, context))

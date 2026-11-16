@@ -8,7 +8,7 @@ from django.test import TestCase, TransactionTestCase
 
 from tallerweb import part_ops
 from tallerweb.management.commands import runbot
-from tallerweb.models import Budget, BudgetDraft, PartCatalog
+from tallerweb.models import Budget, BudgetDraft, PartCatalog, Vehicle
 
 ALLOWED = "123456"
 RBOT = "tallerweb.management.commands.runbot"
@@ -85,6 +85,64 @@ class PartOpsTests(TestCase):
         part.refresh_from_db()
         self.assertEqual(part.suggested_unit_price, Decimal("10"))
         self.assertEqual(BudgetDraft.objects.get().data, {"items": []})
+
+
+class NaturalLanguageGapsTests(TransactionTestCase):
+    """Gaps found when stress-testing the bot in the notebook with real messages."""
+
+    def setUp(self):
+        patcher = patch(f"{RBOT}.settings.TELEGRAM_ALLOWED_USER_ID", ALLOWED)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def send(self, text, candidate, context):
+        update = make_update(text=text)
+        with (patch(f"{RBOT}.extract_budget", new=AsyncMock(return_value=candidate)),
+              patch(f"{RBOT}.save_active_draft", new=AsyncMock()),
+              patch(f"{RBOT}.start_budget", new=AsyncMock())):
+            run(runbot.collect_ai_budget(update, context))
+        return update
+
+    def test_registered_plate_in_the_text_is_used_when_the_ai_misses_it(self):
+        Vehicle.objects.create(plate="TEST123", make="Ford", model="Ranger",
+                               customer_type=Vehicle.CustomerType.PRIVATE,
+                               customer_name="Prueba", customer_phone="555")
+        candidate = {"plate": None, "description": "TEST123", "uncertainties": [], "intent": "presupuesto",
+                     "part_name": None, "part_price": None,
+                     "items": [{"description": "cambio de filtro", "quantity": None,
+                                "unit_price": Decimal("12000"), "total_price": None}],
+                     "labor_amount": Decimal("50000")}
+        context = make_context(ai_budget={})
+        self.send("presupuesto TEST123 cambio de filtro 12000, mano de obra 50000", candidate, context)
+        draft = context.user_data["ai_budget"]
+        self.assertEqual(draft["plate"], "TEST123")
+        self.assertNotEqual(draft.get("description"), "TEST123")
+
+    def test_a_word_that_is_not_a_registered_plate_is_not_taken_as_one(self):
+        Vehicle.objects.create(plate="TEST123", make="Ford", model="Ranger",
+                               customer_type=Vehicle.CustomerType.PRIVATE,
+                               customer_name="Prueba", customer_phone="555")
+        candidate = {"plate": None, "description": "cambio de filtro", "uncertainties": [],
+                     "intent": "presupuesto", "part_name": None, "part_price": None,
+                     "items": [], "labor_amount": Decimal("50000")}
+        context = make_context(ai_budget={})
+        self.send("presupuesto cambio de filtro, mano de obra 50000", candidate, context)
+        self.assertIsNone(context.user_data["ai_budget"].get("plate"))
+
+    def test_price_the_ai_could_not_read_is_explained_instead_of_asked_again_blindly(self):
+        candidate = {"items": [], "uncertainties": [], "intent": "cambiar_precio",
+                     "part_name": "filtro de aceite de prueba", "part_price": None}
+        for text in ("poné el filtro de aceite de prueba en -500", "filtro de aceite de prueba 0"):
+            update = self.send(text, dict(candidate), make_context(ai_budget={}))
+            reply = replies(update)[0]
+            self.assertIn("mayor que cero", reply)
+            self.assertIn("precio unitario", reply)
+
+    def test_missing_price_without_any_number_keeps_the_plain_question(self):
+        candidate = {"items": [], "uncertainties": [], "intent": "cambiar_precio",
+                     "part_name": "filtro de aceite de prueba", "part_price": None}
+        update = self.send("cambiá el precio del filtro de aceite de prueba", candidate, make_context(ai_budget={}))
+        self.assertNotIn("mayor que cero", replies(update)[0])
 
 
 class PartBotTests(TransactionTestCase):
