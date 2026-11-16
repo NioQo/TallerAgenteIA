@@ -40,4 +40,6 @@
 - Firma real: no hay archivo ni `TALLER_SIGNATURE_PATH` en el `.env`. Los PDF usan la firma de reemplazo.
 - Recorrido del ejemplo con el bot real y PDF con firma.
 - Pestaña Repuestos con sesión iniciada y catálogo real. Cambio de precio desde el bot visto en la web.
-- Descarga de presupuestos y PDF reales anteriores.
+- Descarga web autenticada de los PDF reales anteriores (no se inició sesión).
+
+**Verificado después (solo lectura en la notebook):** los 2 presupuestos reales conservan su archivo PDF y ambos comienzan con la cabecera `%PDF-`. Hay 2 vehículos y 2 repuestos en el catálogo (el más reciente es de prueba, del 2026-11-13). No se modificó ningún dato.
