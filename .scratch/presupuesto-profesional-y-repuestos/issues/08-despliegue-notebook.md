@@ -24,3 +24,20 @@
 - [ ] La pestaña Repuestos muestra el catálogo real. Un cambio de precio desde el bot se ve en la web.
 - [ ] Los presupuestos y PDF reales anteriores siguen descargables y sin cambios.
 - [ ] El registro anota qué se verificó realmente y qué no.
+
+## Comments
+
+### 2026-11-16 — Despliegue parcial
+
+**Verificado realmente:**
+- Autorización explícita del usuario ("hazlo ahora"). No se tocaron otros servicios.
+- Backup manual `taller-20261116-042637.zip.enc` y copia del código previo en `~/codigo-previo/codigo-20261116.tgz`.
+- Código copiado con scp, sin `db.sqlite3`, `media/`, `.env` ni `.venv`. `pip install`, `migrate` (0009 y 0010), `check` y `collectstatic` correctos.
+- `taller-web` y `taller-bot` reiniciados por el usuario (04:31) y activos, sin `Conflict` en el log del bot.
+- Login 200 en local y por la URL de Tailscale. `/repuestos/` existe (redirige al login).
+
+**No verificado / pendiente:**
+- Firma real: no hay archivo ni `TALLER_SIGNATURE_PATH` en el `.env`. Los PDF usan la firma de reemplazo.
+- Recorrido del ejemplo con el bot real y PDF con firma.
+- Pestaña Repuestos con sesión iniciada y catálogo real. Cambio de precio desde el bot visto en la web.
+- Descarga de presupuestos y PDF reales anteriores.
