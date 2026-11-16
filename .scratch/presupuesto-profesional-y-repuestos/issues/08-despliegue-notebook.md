@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** llevar la ampliación a la instalación activa (notebook Linux), aplicar las migraciones, colocar la firma y verificar con el bot real y los datos reales.
 
-**Status:** en progreso; código desplegado y servicios reiniciados. Faltan la firma real y la verificación con el bot real.
+**Status:** desplegado y verificado con el bot y la web reales. Pendiente solo la firma real (aplazada por el usuario) y la limpieza de datos de prueba.
 
 **Blocked by:** [07](07-aceptacion-y-regresiones.md).
 
@@ -41,5 +41,14 @@
 - Recorrido del ejemplo con el bot real y PDF con firma.
 - Pestaña Repuestos con sesión iniciada y catálogo real. Cambio de precio desde el bot visto en la web.
 - Descarga web autenticada de los PDF reales anteriores (no se inició sesión).
+
+**Verificado con el usuario en la notebook (bot y web reales):**
+- Pestaña Repuestos con el catálogo real, orden alfabético, precio y fecha.
+- `/repuesto` responde con el código nuevo. Cambio de precio guiado de "Filtro de aceite de prueba" a ARS 12.000,00: el bot pidió elegir entre coincidencias parecidas y se eligió la existente. La web mostró 12000,00 con fecha 16/11/2026 y sin repuestos duplicados.
+- Recorrido equivalente al del Excel con Ford Ranger blanca TEST123: el borrador pidió los datos faltantes, no calculó con datos incompletos, y tras completarlo mostró observación y total ARS 974.000,00. Se confirmó el presupuesto P-000003; en la base figura con total 974000.00 y PDF en disco. El usuario revisó el PDF y lo dio por correcto.
+- El log del bot desde el reinicio no muestra errores ni `Conflict`.
+- Efecto en datos reales: el presupuesto de prueba P-000003, el vehículo TEST123 y los repuestos "filtro de aceite" y "rectificado de volante" en el catálogo; "Filtro de aceite de prueba" quedó en 12.000 (antes 10.000).
+
+**No verificado:** firma real (queda pendiente por decisión del usuario; los PDF usan la firma de reemplazo) y descarga web autenticada de los PDF anteriores.
 
 **Verificado después (solo lectura en la notebook):** los 2 presupuestos reales conservan su archivo PDF y ambos comienzan con la cabecera `%PDF-`. Hay 2 vehículos y 2 repuestos en el catálogo (el más reciente es de prueba, del 2026-11-13). No se modificó ningún dato.
