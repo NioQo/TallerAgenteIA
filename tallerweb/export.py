@@ -14,10 +14,11 @@ TWO_PLACES = Decimal("0.01")
 
 HEADERS = {
     "vehiculos.csv": ["patente", "marca", "modelo", "tipo_cliente", "nombre_cliente", "telefono_cliente",
-                      "fecha_registro"],
+                      "fecha_registro", "color", "direccion_cliente", "cuit_cliente"],
     "presupuestos.csv": ["numero", "version", "patente", "fecha", "descripcion", "mano_de_obra",
-                         "total_repuestos", "total", "estado"],
-    "repuestos_presupuestados.csv": ["numero_presupuesto", "repuesto", "cantidad", "precio_unitario", "subtotal"],
+                         "total_repuestos", "total", "estado", "observacion_mano_de_obra"],
+    "repuestos_presupuestados.csv": ["numero_presupuesto", "repuesto", "cantidad", "precio_unitario", "subtotal",
+                                     "observacion"],
     "trabajos_terminados.csv": ["numero_presupuesto", "patente", "fecha_cierre", "importe_final_cobrado"],
     "repuestos_utilizados.csv": ["numero_presupuesto", "repuesto", "cantidad"],
     "catalogo_precios.csv": ["repuesto", "precio_sugerido", "ultima_actualizacion"],
@@ -53,16 +54,17 @@ def _rows():
              .order_by("closed_at", "pk"))
     yield "vehiculos.csv", [
         [text(v.plate), text(v.make), text(v.model), text(v.get_customer_type_display()),
-         text(v.customer_name), text(v.customer_phone), local_date(v.created_at)] for v in vehicles]
+         text(v.customer_name), text(v.customer_phone), local_date(v.created_at), text(v.color),
+         text(v.customer_address), text(v.customer_cuit)] for v in vehicles]
     budgets, items = [], []
     for budget in current:
         parts = list(budget.items.all())
         budgets.append([text(budget.number), budget.version, text(budget.vehicle.plate),
-                        local_date(budget.created_at), text(budget.description), amount(budget.labor_amount),
-                        amount(sum((item.subtotal for item in parts), Decimal("0"))), amount(budget.total),
-                        text(budget.get_status_display())])
+                         local_date(budget.created_at), text(budget.description), amount(budget.labor_amount),
+                         amount(sum((item.subtotal for item in parts), Decimal("0"))), amount(budget.total),
+                         text(budget.get_status_display()), text(budget.labor_observation)])
         items.extend([text(budget.number), text(item.description), item.quantity, amount(item.unit_price),
-                      amount(item.subtotal)] for item in parts)
+                      amount(item.subtotal), text(item.observation)] for item in parts)
     yield "presupuestos.csv", budgets
     yield "repuestos_presupuestados.csv", items
     closed, used = [], []

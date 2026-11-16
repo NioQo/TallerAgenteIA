@@ -12,6 +12,9 @@
       <dt>Tipo de cliente</dt><dd>{{ vehicle.get_customer_type_display }}</dd>
       <dt>Cliente</dt><dd>{{ vehicle.customer_name }}</dd>
       <dt>Teléfono</dt><dd>{{ vehicle.customer_phone }}</dd>
+      {% if vehicle.color %}<dt>Color</dt><dd>{{ vehicle.color }}</dd>{% endif %}
+      {% if vehicle.customer_address %}<dt>Dirección</dt><dd>{{ vehicle.customer_address }}</dd>{% endif %}
+      {% if vehicle.customer_cuit %}<dt>CUIT</dt><dd>{{ vehicle.customer_cuit }}</dd>{% endif %}
     </dl></section>
     <section class="history-section" aria-labelledby="budgets-heading">
       <h2 id="budgets-heading">Historial de presupuestos</h2>
@@ -80,10 +83,11 @@
           <p><span>Trabajo</span>{{ budget.description }}</p></div>
           <ul class="parts-list">
             {% for item in budget.items.all %}
-              <li>{{ item.description }}: {{ item.quantity }} × ARS {{ item.unit_price|floatformat:2 }} = ARS {{ item.subtotal|floatformat:2 }}</li>
+              <li>{{ item.description }}: {{ item.quantity }} × ARS {{ item.unit_price|floatformat:2 }} = ARS {{ item.subtotal|floatformat:2 }}{% if item.observation %}<br><span class="observation-label">Observación:</span> {{ item.observation }}{% endif %}</li>
             {% endfor %}
           </ul>
           <div class="budget-totals"><p>Mano de obra <strong>ARS {{ budget.labor_amount|floatformat:2 }}</strong></p>
+          {% if budget.labor_observation %}<p class="labor-observation"><span class="observation-label">Observación de mano de obra:</span> {{ budget.labor_observation }}</p>{% endif %}
           <p class="budget-total">Total del presupuesto <strong>ARS {{ budget.total|floatformat:2 }}</strong></p></div>
           {% if budget.pdf %}<p><a class="button button-secondary" href="{% url 'budget_pdf_download' budget.pk %}">Descargar PDF</a></p>{% endif %}
         </article>

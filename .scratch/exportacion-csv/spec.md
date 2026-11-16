@@ -21,9 +21,9 @@ Se exportan seis conjuntos de datos, relacionados entre sí por **patente** y **
 
 | Archivo | Columnas |
 |---|---|
-| `vehiculos.csv` | patente · marca · modelo · tipo_cliente · nombre_cliente · telefono_cliente · fecha_registro |
-| `presupuestos.csv` | numero · version · patente · fecha · descripcion · mano_de_obra · total_repuestos · total · estado |
-| `repuestos_presupuestados.csv` | numero_presupuesto · repuesto · cantidad · precio_unitario · subtotal |
+| `vehiculos.csv` | patente · marca · modelo · tipo_cliente · nombre_cliente · telefono_cliente · fecha_registro · color · direccion_cliente · cuit_cliente |
+| `presupuestos.csv` | numero · version · patente · fecha · descripcion · mano_de_obra · total_repuestos · total · estado · observacion_mano_de_obra |
+| `repuestos_presupuestados.csv` | numero_presupuesto · repuesto · cantidad · precio_unitario · subtotal · observacion |
 | `trabajos_terminados.csv` | numero_presupuesto · patente · fecha_cierre · importe_final_cobrado |
 | `repuestos_utilizados.csv` | numero_presupuesto · repuesto · cantidad |
 | `catalogo_precios.csv` | repuesto · precio_sugerido · ultima_actualizacion |
@@ -31,7 +31,7 @@ Se exportan seis conjuntos de datos, relacionados entre sí por **patente** y **
 - **Solo versiones vigentes:** `presupuestos.csv` tiene una fila por presupuesto vigente y `repuestos_presupuestados.csv` solo los repuestos de esas versiones. Las versiones históricas no se exportan; `version` queda como dato informativo de cuántas veces se corrigió. Los trabajos terminados no cambian, porque solo se cierra la versión vigente.
 - `total_repuestos` es un valor calculado (suma de los subtotales de los repuestos presupuestados).
 - Estado y tipo de cliente salen como texto legible ("Trabajo terminado", "Municipalidad").
-- **Datos personales:** `vehiculos.csv` incluye nombre y teléfono del cliente. El archivo descargado queda fuera de la protección de la web; el README lo advierte.
+- **Datos personales:** `vehiculos.csv` incluye nombre, teléfono, dirección y CUIT del cliente. El archivo descargado queda fuera de la protección de la web; el README lo advierte. Las observaciones pueden contener información sensible del trabajo.
 - **Excluidos:** borradores de presupuesto, usuarios y contraseñas, archivos PDF, rutas de PDF, identificadores internos y clave de confirmación.
 
 ## Formato (pensado para Excel en español)

@@ -120,6 +120,7 @@ article + article { margin-top: 1rem; }
 .vehicle-heading .eyebrow { text-transform: none; letter-spacing: 0; }
 .vehicle-facts { padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 6px; background: white; }
 .vehicle-facts dl { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); gap: .2rem .8rem; }
+.vehicle-facts dd { min-width: 0; overflow-wrap: anywhere; }
 .history-section { margin-top: 2rem; }
 .budget-card { margin-block: .85rem; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-left: 6px solid var(--graphite); border-radius: 6px; background: white; box-shadow: 0 4px 14px rgb(11 11 12 / 8%); }
 .budget-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
@@ -138,6 +139,8 @@ article + article { margin-top: 1rem; }
 .budget-details p, .budget-totals p { margin: .2rem 0; }
 .budget-details span { color: var(--muted); font-weight: 700; }
 .parts-list { padding-left: 1.25rem; }
+.parts-list li, .labor-observation { overflow-wrap: anywhere; }
+.observation-label { color: var(--muted); font-weight: 700; }
 .budget-totals { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .budget-totals p { display: flex; justify-content: space-between; gap: 1rem; }
 .budget-total { color: var(--black); font-size: 1.08rem; }

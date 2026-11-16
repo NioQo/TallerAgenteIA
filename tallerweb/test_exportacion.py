@@ -14,9 +14,11 @@ from tallerweb.models import (Budget, BudgetDraft, BudgetItem, CompletedWork, Pa
 FILES = ["vehiculos.csv", "presupuestos.csv", "repuestos_presupuestados.csv", "trabajos_terminados.csv",
          "repuestos_utilizados.csv", "catalogo_precios.csv"]
 HEADERS = {
-    "vehiculos.csv": "patente;marca;modelo;tipo_cliente;nombre_cliente;telefono_cliente;fecha_registro",
-    "presupuestos.csv": "numero;version;patente;fecha;descripcion;mano_de_obra;total_repuestos;total;estado",
-    "repuestos_presupuestados.csv": "numero_presupuesto;repuesto;cantidad;precio_unitario;subtotal",
+    "vehiculos.csv": "patente;marca;modelo;tipo_cliente;nombre_cliente;telefono_cliente;fecha_registro;color;"
+                     "direccion_cliente;cuit_cliente",
+    "presupuestos.csv": "numero;version;patente;fecha;descripcion;mano_de_obra;total_repuestos;total;estado;"
+                        "observacion_mano_de_obra",
+    "repuestos_presupuestados.csv": "numero_presupuesto;repuesto;cantidad;precio_unitario;subtotal;observacion",
     "trabajos_terminados.csv": "numero_presupuesto;patente;fecha_cierre;importe_final_cobrado",
     "repuestos_utilizados.csv": "numero_presupuesto;repuesto;cantidad",
     "catalogo_precios.csv": "repuesto;precio_sugerido;ultima_actualizacion",
@@ -103,10 +105,50 @@ class ExportDataTests(TestCase):
         _, rows = read_zip(self.download())
         self.assertEqual(rows["presupuestos.csv"][1],
                          ["P-000002", "1", "AA-123-AA", "2025-03-01", "Cambio de aceite", "1234567,50", "0,00",
-                          "125000,50", "Pendiente"])
+                          "125000,50", "Pendiente", ""])
         self.assertEqual(rows["vehiculos.csv"][1],
                          ["AA-123-AA", "Toyota", "Hilux", "Municipalidad", "Municipalidad de Añelo", "123",
-                          "2025-03-01"])
+                          "2025-03-01", "", "", ""])
+
+    def test_optional_vehicle_details_and_observations_are_appended_and_formula_safe(self):
+        vehicle = self.make_vehicle(color="=blanco", customer_address="+Rivadavia 660",
+                                    customer_cuit="@30-99900582-5")
+        budget = self.make_budget(vehicle, "P-000007", labor_observation="-revisar")
+        BudgetItem.objects.create(budget=budget, description="Reparación", quantity=1,
+                                  unit_price=Decimal("25"), subtotal=Decimal("25"),
+                                  observation="=rectificado")
+        _, rows = read_zip(self.download())
+        self.assertEqual(rows["vehiculos.csv"][0], HEADERS["vehiculos.csv"].split(";"))
+        self.assertEqual(rows["vehiculos.csv"][1][-3:], ["'=blanco", "'+Rivadavia 660", "'@30-99900582-5"])
+        self.assertEqual(rows["presupuestos.csv"][0], HEADERS["presupuestos.csv"].split(";"))
+        self.assertEqual(rows["presupuestos.csv"][1][-1], "'-revisar")
+        self.assertEqual(rows["repuestos_presupuestados.csv"][0],
+                         HEADERS["repuestos_presupuestados.csv"].split(";"))
+        self.assertEqual(rows["repuestos_presupuestados.csv"][1][-1], "'=rectificado")
+
+    def test_vehicle_detail_displays_optional_fields_and_budget_observations_but_omits_empty_values(self):
+        vehicle = self.make_vehicle(color="Blanco", customer_address="Rivadavia 660",
+                                    customer_cuit="30-99900582-5")
+        budget = self.make_budget(vehicle, "P-000008", labor_observation="Rectificado de volante")
+        BudgetItem.objects.create(budget=budget, description="Reparación volante", quantity=1,
+                                  unit_price=Decimal("25"), subtotal=Decimal("25"),
+                                  observation="Apoyo del disco y de placa")
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("vehicle_detail", args=[vehicle.pk]))
+        for value in ("Blanco", "Rivadavia 660", "30-99900582-5", "Rectificado de volante",
+                      "Apoyo del disco y de placa"):
+            self.assertContains(response, value)
+        self.assertContains(response, "Color")
+        self.assertContains(response, "Dirección")
+        self.assertContains(response, "CUIT")
+
+        empty_vehicle = self.make_vehicle(plate="CC-789-CC")
+        empty_budget = self.make_budget(empty_vehicle, "P-000009")
+        response = self.client.get(reverse("vehicle_detail", args=[empty_vehicle.pk]))
+        self.assertNotContains(response, "Color")
+        self.assertNotContains(response, "Dirección")
+        self.assertNotContains(response, "CUIT")
+        self.assertNotContains(response, "Observación")
 
     def test_completed_work_parts_and_catalog(self):
         vehicle = self.make_vehicle()
@@ -132,7 +174,8 @@ class ExportDataTests(TestCase):
         self.assertEqual(rows["vehiculos.csv"][1][1:6], ["'-cmd", "'@SUM(A1)", "Municipalidad",
                                                          "'=HYPERLINK(1)", "'+54 11 5555"])
         self.assertEqual(rows["presupuestos.csv"][1][4], "'=1+1")
-        self.assertEqual(rows["repuestos_presupuestados.csv"][1], ["P-000004", "'+repuesto", "1", "5,00", "5,00"])
+        self.assertEqual(rows["repuestos_presupuestados.csv"][1],
+                         ["P-000004", "'+repuesto", "1", "5,00", "5,00", ""])
         self.assertEqual(rows["catalogo_precios.csv"][1][0], "'@catalogo")
         self.assertRegex(rows["catalogo_precios.csv"][1][1], r"^7,00$")
         self.assertRegex(rows["vehiculos.csv"][1][6], r"^\d{4}-\d{2}-\d{2}$")
