@@ -254,13 +254,13 @@ def budget_pdf(budget):
 
     headers = ("Repuesto", "Cant.", "Precio unit.", "Importe", "Observaciones")
     rows = [[_paragraph(value, styles["TableHeader"]) for value in headers]]
-    for item in budget.items.all():
+    for repuesto in budget.items.all():
         rows.append([
-            _paragraph(item.description, styles["TableCell"]),
-            _paragraph(str(item.quantity), styles["TableRight"]),
-            _paragraph(_money(item.unit_price), styles["TableRight"]),
-            _paragraph(_money(item.subtotal), styles["TableRight"]),
-            _paragraph(item.observation, styles["TableCell"]) if item.observation else "",
+            _paragraph(repuesto.description, styles["TableCell"]),
+            _paragraph(str(repuesto.quantity), styles["TableRight"]),
+            _paragraph(_money(repuesto.unit_price), styles["TableRight"]),
+            _paragraph(_money(repuesto.subtotal), styles["TableRight"]),
+            _paragraph(repuesto.observation, styles["TableCell"]) if repuesto.observation else "",
         ])
     rows.append([
         _paragraph("Mano de obra", styles["TableCell"]),
