@@ -1744,6 +1744,12 @@ class PartCatalogTests(TransactionTestCase):
             query_update.callback_query.answer = AsyncMock()
             query_update.callback_query.edit_message_text = AsyncMock()
             asyncio.run(budget_callback(query_update, context))
+            observation_update = Mock()
+            observation_update.effective_user.id = 123456
+            observation_update.callback_query.data = "budget:no-observation"
+            observation_update.callback_query.answer = AsyncMock()
+            observation_update.callback_query.edit_message_text = AsyncMock()
+            asyncio.run(budget_callback(observation_update, context))
 
         self.assertEqual(context.user_data["budget"]["items"][0]["unit_price"], Decimal("18000.00"))
         self.assertEqual(PartCatalog.objects.get().suggested_unit_price, Decimal("18000.00"))
@@ -1860,6 +1866,12 @@ class MonthlySummaryTests(TransactionTestCase):
         with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
             asyncio.run(budget_callback(callback_update, context))
             asyncio.run(collect_budget_field(update, context))
+            observation_update = Mock()
+            observation_update.effective_user.id = 123456
+            observation_update.callback_query.data = "budget:no-observation"
+            observation_update.callback_query.answer = AsyncMock()
+            observation_update.callback_query.edit_message_text = AsyncMock()
+            asyncio.run(budget_callback(observation_update, context))
 
         self.assertEqual(context.user_data["budget"]["items"][0]["unit_price"], Decimal("18000.00"))
         self.assertEqual(PartCatalog.objects.get().suggested_unit_price, Decimal("15000.00"))
