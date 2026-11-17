@@ -21,6 +21,12 @@ LOCAL_VALIDATION_UNCERTAINTIES = {
     OBSERVATION_TOO_LONG,
 }
 
+OPTIONAL_FIELD_UNCERTAINTIES = {
+    "color": "El color debe tener hasta 50 caracteres.",
+    "customer_address": "La dirección del cliente debe tener hasta 300 caracteres.",
+    "customer_cuit": "El CUIT del cliente debe tener 11 dígitos.",
+}
+
 
 INTENTS = ("presupuesto", "crear_repuesto", "cambiar_precio", "consultar_precio", "poco_claro")
 
@@ -119,16 +125,24 @@ def merge_correction(previous: dict, candidate: dict) -> dict:
     merged = dict(previous)
     vehicle_conflicts = ("Los datos del cliente o vehículo contradicen",)
     vehicle_fields = ("make", "model", "customer_type", "customer_name", "customer_phone")
+    optional_fields = tuple(OPTIONAL_FIELD_UNCERTAINTIES)
+    resolved_optional_fields = {
+        field for field in optional_fields
+        if candidate.get(field) is not None and candidate.get(field) != ""
+    }
     resolved_vehicle_fields = {
         field for field in vehicle_fields if candidate.get(field) is not None and candidate.get(field) != ""
     }
     previous_uncertainties = [
         uncertainty for uncertainty in previous.get("uncertainties", [])
         if uncertainty not in LOCAL_VALIDATION_UNCERTAINTIES
+        and not any(uncertainty == OPTIONAL_FIELD_UNCERTAINTIES[field]
+                    and field in resolved_optional_fields for field in optional_fields)
         and not (uncertainty.startswith(vehicle_conflicts)
                  and set(vehicle_fields).issubset(resolved_vehicle_fields))
         and not any(uncertainty.startswith(f"{field}: el vehículo registrado tiene otro dato")
-                    and field in resolved_vehicle_fields for field in vehicle_fields)
+                    and field in resolved_vehicle_fields | resolved_optional_fields
+                    for field in (*vehicle_fields, *optional_fields))
     ]
     merged["uncertainties"] = previous_uncertainties
     for key, value in candidate.items():

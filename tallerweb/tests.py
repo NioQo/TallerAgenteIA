@@ -471,6 +471,63 @@ class BudgetAIExtractionTests(TestCase):
         self.assertEqual(corrected["customer_name"], "Municipalidad")
         self.assertEqual(corrected["uncertainties"], ["falta confirmar si se incluyen repuestos"])
 
+    def test_ai_correction_clears_invalid_optional_field_uncertainty_when_corrected(self):
+        from tallerweb.budget_ai import merge_correction
+
+        cases = (
+            ("customer_cuit", "El CUIT del cliente debe tener 11 dígitos.",
+             "30-99900582-5"),
+            ("color", "El color debe tener hasta 50 caracteres.", "Negra"),
+            ("customer_address", "La dirección del cliente debe tener hasta 300 caracteres.",
+             "Rivadavia 660, Pilar"),
+        )
+        for field, uncertainty, valid_value in cases:
+            with self.subTest(field=field):
+                corrected = merge_correction(
+                    {field: None, "uncertainties": [uncertainty]},
+                    {field: valid_value, "uncertainties": []},
+                )
+
+                self.assertEqual(corrected[field], valid_value)
+                self.assertNotIn(uncertainty, corrected["uncertainties"])
+
+    def test_ai_correction_keeps_optional_uncertainty_when_corrected_value_is_still_invalid(self):
+        from tallerweb.budget_ai import merge_correction, validate_candidate
+
+        cases = (
+            ("customer_cuit", "123", "El CUIT del cliente debe tener 11 dígitos."),
+            ("color", "N" * 51, "El color debe tener hasta 50 caracteres."),
+            ("customer_address", "A" * 301,
+             "La dirección del cliente debe tener hasta 300 caracteres."),
+        )
+        for field, invalid_value, uncertainty in cases:
+            with self.subTest(field=field):
+                invalid_candidate = validate_candidate({field: invalid_value, "uncertainties": []})
+                corrected = merge_correction(
+                    {field: None, "uncertainties": [uncertainty]},
+                    invalid_candidate,
+                )
+
+                self.assertIsNone(corrected[field])
+                self.assertIn(uncertainty, corrected["uncertainties"])
+
+    def test_ai_correction_resolves_optional_registered_conflict_without_clearing_other_fields(self):
+        from tallerweb.budget_ai import merge_correction
+
+        color_conflict = "color: el vehículo registrado tiene otro dato; confirma o corrige."
+        address_conflict = "customer_address: el vehículo registrado tiene otro dato; confirma o corrige."
+        unrelated = "falta confirmar si se incluyen repuestos"
+        corrected = merge_correction(
+            {"color": "Blanca", "customer_address": "Otra dirección",
+             "uncertainties": [color_conflict, address_conflict, unrelated]},
+            {"color": "Negra", "uncertainties": []},
+        )
+
+        self.assertEqual(corrected["color"], "Negra")
+        self.assertNotIn(color_conflict, corrected["uncertainties"])
+        self.assertIn(address_conflict, corrected["uncertainties"])
+        self.assertIn(unrelated, corrected["uncertainties"])
+
     def test_ai_correction_preserves_unrelated_registered_vehicle_conflict(self):
         from tallerweb.budget_ai import merge_correction
 
