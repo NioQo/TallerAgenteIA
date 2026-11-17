@@ -274,6 +274,18 @@ class PartBotTests(TransactionTestCase):
         self.press(context, data)
         self.assertEqual(PartCatalog.objects.filter(description="Bomba de agua").count(), 1)
 
+    def test_concurrent_duplicate_create_returns_clear_message_to_operator(self):
+        context = make_context()
+        update = self.request(context, "create", "Bomba de agua", Decimal("85000"))
+        confirm = self.confirm_key(update)
+        concurrent = PartCatalog.objects.create(description="Bomba de agua", suggested_unit_price=Decimal("85000"))
+        with (patch.object(part_ops, "find_matches", side_effect=[([], []), ([concurrent], [])]),
+              patch.object(PartCatalog.objects, "create", side_effect=IntegrityError("duplicate"))):
+            result = self.press(context, confirm)
+
+        self.assertIn("ya existe en el catálogo", result.callback_query.edit_message_text.await_args.args[0])
+        self.assertEqual(PartCatalog.objects.filter(description="Bomba de agua").count(), 1)
+
     def test_create_with_existing_name_asks_instead_of_duplicating(self):
         context = make_context()
         update = self.request(context, "create", "KIT DE EMBRAGUE", Decimal("1"))
