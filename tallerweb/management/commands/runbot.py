@@ -211,12 +211,12 @@ def validate_budget_data(data):
     return result
 
 
-def apply_optional_vehicle_updates(vehicle, updates):
+def apply_optional_vehicle_updates(vehicle, updates, replacement_confirmed=False):
     """Apply already-validated optional details, refusing unconfirmed replacement."""
     changed = []
     for field, value in updates.items():
         current = getattr(vehicle, field)
-        if current and current != value:
+        if current and current != value and not replacement_confirmed:
             raise ValueError(f"El dato {field} ya existe y requiere confirmación.")
         setattr(vehicle, field, value.strip())
         changed.append(field)
@@ -255,11 +255,15 @@ def save_budget(data):
                        for field in ("color", "customer_address", "customer_cuit")
                        if data["vehicle_data"].get(field)},
                 }
-            apply_optional_vehicle_updates(vehicle, optional_updates)
+            apply_optional_vehicle_updates(
+                vehicle, optional_updates,
+                replacement_confirmed=data.get("optional_replacement_confirmed", False),
+            )
             last = Budget.objects.select_for_update().order_by("-pk").first()
             number = f"P-{(last.pk if last else 0) + 1:06d}"
             fields = {k: v for k, v in data.items() if k not in {
-                "items", "vehicle_data", "ai_source_draft", "optional_vehicle_updates", "labor_only",
+                "items", "vehicle_data", "ai_source_draft", "optional_vehicle_updates",
+                "optional_replacement_confirmed", "labor_only",
             }}
             fields["vehicle"] = vehicle
             budget = Budget.objects.create(number=number, **fields)
@@ -306,6 +310,7 @@ def save_budget_revision(original_id, data):
             raise ValueError("El presupuesto ya tiene una versión posterior.")
         apply_optional_vehicle_updates(
             original.vehicle, data.get("optional_vehicle_updates") or {},
+            replacement_confirmed=data.get("optional_replacement_confirmed", False),
         )
         last = Budget.objects.select_for_update().order_by("-pk").first()
         number = f"P-{(last.pk if last else 0) + 1:06d}"
@@ -413,6 +418,7 @@ async def start_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
                         not getattr(vehicle, field) or ai_draft.get("optional_replacement_confirmed")
                     )
                 },
+                "optional_replacement_confirmed": ai_draft.get("optional_replacement_confirmed", False),
             })
         elif candidate_vehicle:
             guided_draft.update({
@@ -592,6 +598,7 @@ async def budget_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
                 "items": draft.get("items"),
                 "ai_source_draft": draft.get("ai_source_draft"),
                 "optional_vehicle_updates": draft.get("optional_vehicle_updates", {}),
+                "optional_replacement_confirmed": draft.get("optional_replacement_confirmed", False),
             }
             data = validate_budget_data(data)
             if draft.get("revision_of"):
@@ -600,7 +607,7 @@ async def budget_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
                 budget = await save_budget(data)
         except ValueError:
             if draft.get("revision_of"):
-                await query.edit_message_text("No se creó la versión: el presupuesto ya no está pendiente.")
+                await query.edit_message_text("No se creó la versión: revisa los datos y vuelve a corregirlos.")
             else:
                 await query.edit_message_text("No se confirmó: revisa los datos del borrador y vuelve a corregirlos.")
             context.user_data.clear()

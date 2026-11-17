@@ -917,6 +917,7 @@ class TelegramVehicleFlowTests(TransactionTestCase):
 
         show_summary.assert_awaited_once()
         self.assertEqual(context.user_data["budget"]["optional_vehicle_updates"]["color"], "Blanca")
+        self.assertTrue(context.user_data["budget"]["optional_replacement_confirmed"])
 
     def test_new_vehicle_can_explicitly_accept_matching_customer_data(self):
         import asyncio
@@ -994,6 +995,51 @@ class TelegramVehicleFlowTests(TransactionTestCase):
         self.assertEqual(budget.vehicle_id, vehicle.pk)
         self.assertEqual((vehicle.color, vehicle.customer_address, vehicle.customer_cuit),
                          ("Blanca", "Rivadavia 660", "30-99900582-5"))
+
+    def test_confirmed_optional_replacement_is_saved_with_budget(self):
+        from tallerweb.management.commands.runbot import save_budget
+
+        vehicle = Vehicle.objects.create(
+            plate="REPLACE-01", make="Ford", model="Ranger", color="Negra",
+            customer_type=Vehicle.CustomerType.PRIVATE, customer_name="Ana", customer_phone="123",
+            customer_address="Belgrano 100", customer_cuit="30-11111111-1",
+        )
+        draft = {
+            "confirmation_key": str(uuid4()), "vehicle": vehicle, "description": "Cambio de aceite",
+            "labor_amount": Decimal("100"), "items": [],
+            "optional_vehicle_updates": {
+                "color": "Blanca", "customer_address": "Rivadavia 660",
+                "customer_cuit": "30-99900582-5",
+            },
+            "optional_replacement_confirmed": True,
+        }
+
+        budget = save_budget.__wrapped__(draft)
+        vehicle.refresh_from_db()
+        self.assertEqual(budget.vehicle_id, vehicle.pk)
+        self.assertEqual(
+            (vehicle.color, vehicle.customer_address, vehicle.customer_cuit),
+            ("Blanca", "Rivadavia 660", "30-99900582-5"),
+        )
+
+    def test_unconfirmed_optional_replacement_is_rejected_without_saving_budget(self):
+        from tallerweb.management.commands.runbot import save_budget
+
+        vehicle = Vehicle.objects.create(
+            plate="REPLACE-02", make="Ford", model="Ranger", color="Negra",
+            customer_type=Vehicle.CustomerType.PRIVATE, customer_name="Ana", customer_phone="123",
+        )
+        draft = {
+            "confirmation_key": str(uuid4()), "vehicle": vehicle, "description": "Cambio de aceite",
+            "labor_amount": Decimal("100"), "items": [],
+            "optional_vehicle_updates": {"color": "Blanca"},
+        }
+
+        with self.assertRaisesRegex(ValueError, "requiere confirmación"):
+            save_budget.__wrapped__(draft)
+        vehicle.refresh_from_db()
+        self.assertEqual(vehicle.color, "Negra")
+        self.assertFalse(Budget.objects.filter(confirmation_key=draft["confirmation_key"]).exists())
 
     def test_empty_required_field_prompts_for_correction_without_saving(self):
         import asyncio
@@ -1460,7 +1506,7 @@ class BudgetModelAndWebTests(TestCase):
             asyncio.run(budget_callback(update, context))
 
         update.callback_query.edit_message_text.assert_awaited_once_with(
-            "No se creó la versión: el presupuesto ya no está pendiente.")
+            "No se creó la versión: revisa los datos y vuelve a corregirlos.")
         self.assertEqual(Budget.objects.count(), 1)
 
     def test_pdf_is_generated_and_download_requires_login(self):
