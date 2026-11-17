@@ -8,7 +8,7 @@ import difflib
 import unicodedata
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from tallerweb.models import BudgetDraft, PartCatalog
 
@@ -30,7 +30,7 @@ def clean_name(value) -> str:
         raise ValueError("Falta el nombre del repuesto.")
     name = " ".join(value.split())
     if len(name) > MAX_NAME_LENGTH:
-        raise ValueError(f"El nombre del repuesto admite como máximo {MAX_NAME_LENGTH} caracteres.")
+        raise ValueError(f"El nombre admite hasta {MAX_NAME_LENGTH} caracteres.")
     return name
 
 
@@ -62,19 +62,20 @@ def _is_similar(query: str, candidate: str) -> float:
 
 
 def find_matches(name: str):
-    """Return (exact, similar). `exact` is a part or None; `similar` is a list, best first."""
+    """Return (exact, similar) lists; each list is ordered deterministically."""
     query = normalize_name(name)
-    exact = None
+    exact = []
     scored = []
     for part in PartCatalog.objects.all():
         candidate = normalize_name(part.description)
         if candidate == query:
-            exact = part
+            exact.append(part)
             continue
         score = _is_similar(query, candidate)
         if score:
             scored.append((score, part))
-    scored.sort(key=lambda pair: (-pair[0], pair[1].description))
+    exact.sort(key=lambda part: (part.description.casefold(), part.pk))
+    scored.sort(key=lambda pair: (-pair[0], pair[1].description.casefold(), pair[1].pk))
     return exact, [part for _, part in scored[:MAX_SIMILAR]]
 
 
@@ -84,8 +85,15 @@ def create_part(name: str, price) -> tuple:
     with transaction.atomic():
         existing, _ = find_matches(name)
         if existing:
-            return existing, False
-        return PartCatalog.objects.create(description=name, suggested_unit_price=price), True
+            return existing[0], False
+        try:
+            with transaction.atomic():
+                return PartCatalog.objects.create(description=name, suggested_unit_price=price), True
+        except IntegrityError:
+            existing, _ = find_matches(name)
+            if existing:
+                return existing[0], False
+            raise
 
 
 def set_part_price(part_id: int, price):

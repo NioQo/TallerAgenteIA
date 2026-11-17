@@ -13,7 +13,7 @@
     </label>
     {% if errors.name %}<p class="field-error" id="part-name-error" role="alert">{{ errors.name }}</p>{% endif %}
     <label for="part-price">Precio (ARS)
-      <input id="part-price" type="number" name="price" value="{{ values.price }}" min="0" step="0.01" inputmode="decimal" required {% if errors.price %}aria-invalid="true" aria-describedby="part-price-error"{% endif %}>
+      <input id="part-price" type="text" name="price" value="{{ values.price }}" inputmode="decimal" autocomplete="off" required {% if errors.price %}aria-invalid="true" aria-describedby="part-price-error"{% endif %}>
     </label>
     {% if errors.price %}<p class="field-error" id="part-price-error" role="alert">{{ errors.price }}</p>{% endif %}
     <div class="form-actions">

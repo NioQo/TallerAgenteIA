@@ -8,6 +8,7 @@ from django.views.decorators.http import require_safe
 from decimal import Decimal, InvalidOperation
 
 from tallerweb.export import build_export_zip, export_filename
+from tallerweb import part_ops
 from tallerweb.models import Budget, CompletedWork, PartCatalog, Vehicle, WorkItem
 from datetime import date
 
@@ -207,32 +208,26 @@ def budget_pdf_download(request, pk):
                         content_type="application/pdf")
 
 
-MAX_PART_PRICE = Decimal("9999999999.99")
-
-
 def _part_form_errors(name, raw_price, exclude_pk=None):
     """Validate a catalog part submission. Returns (name, price, errors)."""
     errors = {}
-    name = (name or "").strip()
-    if not name:
-        errors["name"] = "Escribe el nombre del repuesto."
-    elif len(name) > 200:
-        errors["name"] = "El nombre admite hasta 200 caracteres."
-    else:
-        folded = name.casefold()
-        if any(existing.casefold() == folded
-               for existing in PartCatalog.objects.exclude(pk=exclude_pk).values_list("description", flat=True)):
+    try:
+        name = part_ops.clean_name(name)
+    except ValueError as error:
+        errors["name"] = "Escribe el nombre del repuesto." if name is None or not str(name).strip() else str(error)
+    if "name" not in errors:
+        equivalent = any(
+            part_ops.normalize_name(existing) == part_ops.normalize_name(name)
+            for existing in PartCatalog.objects.exclude(pk=exclude_pk).values_list("description", flat=True)
+        )
+        if equivalent:
             errors["name"] = "Ya existe un repuesto con ese nombre."
     price = None
     try:
-        price = Decimal((raw_price or "").strip())
-        if (not price.is_finite() or price < 0 or price > MAX_PART_PRICE
-                or price != price.quantize(Decimal("0.01"))):
-            raise InvalidOperation
-    except (InvalidOperation, ValueError):
+        price = part_ops.clean_price(raw_price)
+    except ValueError as error:
         price = None
-        errors["price"] = ("El precio debe ser un número no negativo, con hasta dos decimales "
-                           "y no mayor a 9.999.999.999,99.")
+        errors["price"] = str(error)
     return name, price, errors
 
 

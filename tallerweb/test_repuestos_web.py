@@ -60,9 +60,18 @@ class PartWebTests(TestCase):
         self.assertContains(response, "Ya existe un repuesto con ese nombre", status_code=400)
         self.assertEqual(PartCatalog.objects.count(), 2)
 
+    def test_create_rejects_equivalent_accents_and_repeated_spaces(self):
+        PartCatalog.objects.create(description="Bujía", suggested_unit_price=Decimal("10"))
+        for name in ("Bujia", "BUJÍA", "  bujia  ", "Kit  de   Embrague"):
+            with self.subTest(name=name):
+                response = self.client.post(reverse("part_create"), {"name": name, "price": "1"})
+                self.assertEqual(response.status_code, 400)
+                self.assertContains(response, "Ya existe un repuesto con ese nombre", status_code=400)
+
     def test_rename_rejects_duplicate_but_allows_same_name_and_case_change(self):
         url = reverse("part_edit", args=[self.filtro.pk])
         self.assertEqual(self.client.post(url, {"name": "KIT DE EMBRAGUE", "price": "1"}).status_code, 400)
+        self.assertEqual(self.client.post(url, {"name": "KIT de embrágue", "price": "1"}).status_code, 400)
         self.assertRedirects(self.client.post(url, {"name": "FILTRO DE ACEITE", "price": "6000"}),
                              reverse("part_list"))
         self.filtro.refresh_from_db()
@@ -77,6 +86,31 @@ class PartWebTests(TestCase):
                 self.assertEqual(self.client.post(url, {"name": name, "price": price}).status_code, 400)
         self.assertEqual(PartCatalog.objects.count(), 2)
         self.assertContains(self.client.post(url, {"name": "Nuevo", "price": "-1"}), "field-error", status_code=400)
+
+    def test_price_validation_matches_bot_acceptance_and_error_message(self):
+        from tallerweb.part_ops import clean_price
+
+        url = reverse("part_create")
+        for price in ("12,50", "12.50", "1e5", "9999999999.99"):
+            with self.subTest(price=price):
+                response = self.client.post(url, {"name": f"Precio {price}", "price": price})
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(PartCatalog.objects.get(description=f"Precio {price}").suggested_unit_price,
+                                 clean_price(price))
+        for price in ("10.000", "-1", "10000000000"):
+            with self.subTest(price=price):
+                response = self.client.post(url, {"name": f"Inválido {price}", "price": price})
+                self.assertEqual(response.status_code, 400)
+                self.assertContains(response, str(self._price_error()), status_code=400)
+
+    @staticmethod
+    def _price_error():
+        from tallerweb.part_ops import clean_price
+
+        try:
+            clean_price("-1")
+        except ValueError as error:
+            return error
 
     def test_boundary_prices_are_accepted(self):
         for index, price in enumerate(("0", "0.00", "9999999999.99")):

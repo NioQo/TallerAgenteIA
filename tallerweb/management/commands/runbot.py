@@ -93,29 +93,32 @@ def find_customer_suggestion(customer_name):
 
 @sync_to_async
 def find_catalog_part(description):
-    return PartCatalog.objects.filter(description__iexact=description).first()
+    exact, _ = part_ops.find_matches(description)
+    return exact[0] if exact else None
 
 
 @sync_to_async
 def save_catalog_price(description, price):
-    part = PartCatalog.objects.filter(description__iexact=description).first()
+    exact, _ = part_ops.find_matches(description)
+    part = exact[0] if exact else None
     if part:
         part.suggested_unit_price = price
         part.save(update_fields=["suggested_unit_price", "updated_at"])
     else:
-        part = PartCatalog.objects.create(description=description, suggested_unit_price=price)
+        part, _ = part_ops.create_part(description, price)
     return part
 
 
 def update_catalog_prices(items):
     """Persist confirmed item prices as the latest historical catalog suggestions."""
     for item in items:
-        part = PartCatalog.objects.filter(description__iexact=item["description"]).first()
+        exact, _ = part_ops.find_matches(item["description"])
+        part = exact[0] if exact else None
         if part:
             part.suggested_unit_price = item["unit_price"]
             part.save(update_fields=["suggested_unit_price", "updated_at"])
         else:
-            PartCatalog.objects.create(description=item["description"], suggested_unit_price=item["unit_price"])
+            part_ops.create_part(item["description"], item["unit_price"])
 
 
 def validate_budget_data(data):
@@ -1597,13 +1600,16 @@ async def process_part_request(message, context, kind, name, price, unreadable_p
             return
     exact, similar = await find_part_matches(name)
     op = {"key": uuid.uuid4().hex[:16], "kind": kind, "name": name, "price": price, "target": None,
-          "candidates": [{"id": part.pk, "name": part.description}
-                         for part in ([exact] if exact else []) + similar]}
+          "candidates": [{"id": part.pk, "name": part.description} for part in exact + similar]}
     context.user_data["part_op"] = op
     if kind == "query":
         if exact:
-            context.user_data.pop("part_op")
-            await message.reply_text(part_reference(exact))
+            if len(exact) > 1:
+                await ask_which_part(message, op, f"Hay varias coincidencias exactas para \"{name}\". ¿Cuál quieres consultar?",
+                                     allow_new=False)
+            else:
+                context.user_data.pop("part_op")
+                await message.reply_text(part_reference(exact[0]))
         elif similar:
             await ask_which_part(message, op, f"No tengo \"{name}\" con ese nombre exacto. ¿Cuál de estos quieres consultar?",
                                  allow_new=False)
@@ -1611,12 +1617,15 @@ async def process_part_request(message, context, kind, name, price, unreadable_p
             context.user_data.pop("part_op")
             await message.reply_text(f"No encuentro \"{name}\" en el catálogo de precios.")
         return
-    if exact and kind == "price":
+    if len(exact) > 1:
+        await ask_which_part(message, op, f"Hay varias coincidencias exactas para \"{name}\". ¿Cuál es el repuesto?",
+                             allow_new=False)
+    elif exact and kind == "price":
         op["target"] = op["candidates"][0]
-        await continue_part_op(message, context, op, exact)
+        await continue_part_op(message, context, op, exact[0])
     elif exact:
-        await ask_which_part(message, op, f"Ya existe \"{exact.description}\" en el catálogo "
-                             f"({format_money(exact.suggested_unit_price)}). ¿Quieres cambiar su precio?", allow_new=False)
+        await ask_which_part(message, op, f"Ya existe \"{exact[0].description}\" en el catálogo "
+                             f"({format_money(exact[0].suggested_unit_price)}). ¿Quieres cambiar su precio?", allow_new=False)
     elif similar:
         await ask_which_part(message, op, f"Hay repuestos parecidos a \"{name}\". ¿Cuál es, o es uno nuevo?",
                              allow_new=True)

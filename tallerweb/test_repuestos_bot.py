@@ -4,6 +4,7 @@ import asyncio
 from decimal import Decimal
 from unittest.mock import AsyncMock, Mock, patch
 
+from django.db import IntegrityError
 from django.test import TestCase, TransactionTestCase
 
 from tallerweb import part_ops
@@ -50,14 +51,14 @@ class PartOpsTests(TestCase):
     def test_names_compare_without_case_accents_or_extra_spaces(self):
         PartCatalog.objects.create(description="Émbolo  Grande", suggested_unit_price=Decimal("10"))
         exact, similar = part_ops.find_matches("embolo grande")
-        self.assertEqual(exact.description, "Émbolo  Grande")
+        self.assertEqual([part.description for part in exact], ["Émbolo  Grande"])
         self.assertEqual(similar, [])
 
     def test_similar_names_are_found_but_unrelated_are_not(self):
         PartCatalog.objects.create(description="Kit de embrague Luk / SKF", suggested_unit_price=Decimal("1"))
         PartCatalog.objects.create(description="Bomba de agua", suggested_unit_price=Decimal("1"))
         exact, similar = part_ops.find_matches("kit de embrague")
-        self.assertIsNone(exact)
+        self.assertEqual(exact, [])
         self.assertEqual([part.description for part in similar], ["Kit de embrague Luk / SKF"])
 
     def test_create_part_never_duplicates_a_name_ignoring_case(self):
@@ -66,6 +67,14 @@ class PartOpsTests(TestCase):
         self.assertFalse(created)
         self.assertEqual(PartCatalog.objects.count(), 1)
         self.assertEqual(part.suggested_unit_price, Decimal("85000.00"))
+
+    def test_create_part_handles_a_duplicate_insert_race(self):
+        existing = PartCatalog.objects.create(description="Bujía", suggested_unit_price=Decimal("10"))
+        with patch.object(PartCatalog.objects, "create", side_effect=IntegrityError):
+            part, created = part_ops.create_part("Bujia", "20")
+        self.assertFalse(created)
+        self.assertEqual(part.pk, existing.pk)
+        self.assertEqual(PartCatalog.objects.count(), 1)
 
     def test_price_validation_rejects_negative_decimals_and_range(self):
         for bad in ("-1", "1.234", "abc", "10000000000", "nan"):
@@ -174,6 +183,20 @@ class PartBotTests(TransactionTestCase):
         self.assertIn(self.kit.updated_at.astimezone().strftime("%d/%m/%Y"), text)
         self.kit.refresh_from_db()
         self.assertEqual(self.kit.suggested_unit_price, Decimal("1387000.00"))
+
+    def test_equivalent_duplicate_catalog_entries_are_offered_as_a_choice(self):
+        second = PartCatalog.objects.create(description="KÍT  de embrague", suggested_unit_price=Decimal("20"))
+        for kind, price in (("query", None), ("price", Decimal("30")), ("create", Decimal("30"))):
+            with self.subTest(kind=kind):
+                update = self.request(make_context(), kind, "kit de embrague", price)
+                buttons = last_buttons(update.effective_message.reply_text)
+                self.assertEqual([button.text for button in buttons], ["Kit de embrague", second.description, "Cancelar"])
+
+    def test_budget_confirmation_updates_catalog_equivalent_without_creating_duplicate(self):
+        PartCatalog.objects.create(description="Bujía", suggested_unit_price=Decimal("10"))
+        runbot.update_catalog_prices([{"description": "Bujia", "unit_price": Decimal("25")}])
+        self.assertEqual(PartCatalog.objects.count(), 2)
+        self.assertEqual(PartCatalog.objects.get(description="Bujía").suggested_unit_price, Decimal("25"))
 
     def test_query_for_unknown_part_says_so(self):
         update = self.request(make_context(), "query", "bomba de agua")
