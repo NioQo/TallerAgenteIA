@@ -1955,18 +1955,7 @@ async def apply_part_op(query, context, op):
     if scope in {"budget", "both"} and not indexes:
         await query.edit_message_text("El borrador ya no tiene ese repuesto. No se cambió nada.")
         return
-    updated_draft = deepcopy(draft) if indexes else None
-    if indexes:
-        for index in indexes:
-            updated_draft["items"][index]["unit_price"] = op["price"]
-            if draft_kind == "guided":
-                updated_draft["items"][index]["subtotal"] = money(
-                    Decimal(str(updated_draft["items"][index]["quantity"])) * op["price"]
-                )
-            else:
-                updated_draft["items"][index]["total_price"] = None
-        if draft_kind == "guided":
-            updated_draft["confirmation_key"] = str(uuid.uuid4())
+    updated_draft = reprice_draft(draft_kind, draft, indexes, op["price"]) if indexes else None
     if draft_kind == "ai" and indexes:
         persisted_draft = json_safe(updated_draft)
     else:
