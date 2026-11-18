@@ -253,6 +253,7 @@ class BudgetAIExtractionTests(TestCase):
         with (patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"),
               patch("tallerweb.management.commands.runbot.extract_budget", new=AsyncMock(return_value=candidate)),
               patch("tallerweb.management.commands.runbot.find_catalog_part", new=AsyncMock(return_value=None)),
+              patch("tallerweb.management.commands.runbot.find_customer_suggestions", new=AsyncMock(return_value=[])),
               patch("tallerweb.management.commands.runbot.save_active_draft", new=AsyncMock()),
               patch("tallerweb.management.commands.runbot.start_budget", new=AsyncMock()) as start,
               patch("tallerweb.management.commands.runbot.show_ai_budget_draft", new=AsyncMock()) as show):
@@ -309,6 +310,7 @@ class BudgetAIExtractionTests(TestCase):
               patch("tallerweb.management.commands.runbot.extract_budget", new=AsyncMock(return_value=candidate)),
               patch("tallerweb.management.commands.runbot.find_vehicle", new=AsyncMock(return_value=vehicle)),
               patch("tallerweb.management.commands.runbot.find_catalog_part", new=AsyncMock(return_value=part)),
+              patch("tallerweb.management.commands.runbot.find_customer_suggestions", new=AsyncMock(return_value=[])),
               patch("tallerweb.management.commands.runbot.save_active_draft", new=AsyncMock())):
             asyncio.run(collect_ai_budget(update, context))
 
@@ -2298,3 +2300,129 @@ class MonthlySummaryTests(TransactionTestCase):
             asyncio.run(budget_callback(update, context))
 
         self.assertNotEqual(context.user_data["budget"]["confirmation_key"], old_key)
+
+
+class NaturalLanguageCustomerSuggestionTests(TransactionTestCase):
+    """Ticket 13: a new plate of a registered customer gets the customer's data suggested."""
+
+    PATCH = "tallerweb.management.commands.runbot."
+
+    def setUp(self):
+        self.source = Vehicle.objects.create(
+            plate="AA-111-AA", make="Ford", model="Ranger", customer_type=Vehicle.CustomerType.MUNICIPALITY,
+            customer_name="Municipalidad del Pilar", customer_phone="1155550000",
+            customer_address="Calle 1", customer_cuit="30-12345678-9")
+
+    def _message(self, text, extracted):
+        import asyncio
+        from unittest.mock import AsyncMock, Mock, patch
+        from tallerweb.management.commands.runbot import collect_vehicle_field
+
+        self.context = Mock()
+        self.context.user_data = {}
+        update = Mock()
+        update.effective_user.id = 123456
+        update.effective_message.text = text
+        update.effective_message.reply_text = AsyncMock()
+        self.update = update
+        base = {"plate": "BB-222-BB", "make": "Fiat", "model": "Cronos", "customer_name": "Municipalidad del Pilar",
+                "description": "Frenos", "items": [], "labor_amount": Decimal("1000"), "labor_only": True,
+                "uncertainties": []}
+        with (patch(self.PATCH + "settings.TELEGRAM_ALLOWED_USER_ID", "123456"),
+              patch(self.PATCH + "settings.OPENAI_ENABLED", True),
+              patch(self.PATCH + "settings.OPENAI_API_KEY", "test"),
+              patch(self.PATCH + "offer_draft_actions", new=AsyncMock(return_value=False)),
+              patch(self.PATCH + "extract_budget", new=AsyncMock(return_value={**base, **extracted})),
+              patch(self.PATCH + "start_budget", new=AsyncMock()) as start):
+            asyncio.run(collect_vehicle_field(update, self.context))
+        self.start = start
+        return update.effective_message.reply_text
+
+    def _press(self, data):
+        import asyncio
+        from unittest.mock import AsyncMock, Mock, patch
+        from tallerweb.management.commands.runbot import ai_customer_suggestion_callback
+
+        update = Mock()
+        update.effective_user.id = 123456
+        update.callback_query.data = data
+        update.callback_query.answer = AsyncMock()
+        update.callback_query.edit_message_text = AsyncMock()
+        update.callback_query.message.reply_text = AsyncMock()
+        with (patch(self.PATCH + "settings.TELEGRAM_ALLOWED_USER_ID", "123456"),
+              patch(self.PATCH + "start_budget", new=AsyncMock()) as start):
+            asyncio.run(ai_customer_suggestion_callback(update, self.context))
+        self.start = start
+        return update
+
+    def test_new_plate_of_registered_customer_suggests_their_data(self):
+        reply = self._message("Frenos BB-222-BB de la Municipalidad del Pilar", {})
+
+        text = reply.await_args.args[0]
+        for expected in ("1155550000", "Calle 1", "30-12345678-9", "Municipalidad"):
+            self.assertIn(expected, text)
+        self.assertIsNotNone(reply.await_args.kwargs.get("reply_markup"))
+        self.start.assert_not_awaited()
+        self.assertFalse(Vehicle.objects.filter(plate="BB-222-BB").exists())
+
+    def test_accepting_completes_customer_data_and_continues(self):
+        self._message("Frenos BB-222-BB de la Municipalidad del Pilar", {})
+        self._press("ai-customer:accept:0")
+
+        draft = self.context.user_data["ai_budget"]
+        self.assertEqual(draft["customer_type"], "municipalidad")
+        self.assertEqual(draft["customer_phone"], "1155550000")
+        self.assertEqual(draft["customer_address"], "Calle 1")
+        self.assertEqual(draft["customer_cuit"], "30-12345678-9")
+        self.start.assert_awaited_once()
+        self.assertEqual(Vehicle.objects.count(), 1)
+
+    def test_message_data_prevails_over_suggestion(self):
+        self._message("x", {"customer_address": "Otra calle 9"})
+        self._press("ai-customer:accept:0")
+
+        draft = self.context.user_data["ai_budget"]
+        self.assertEqual(draft["customer_address"], "Otra calle 9")
+        self.assertEqual(draft["customer_phone"], "1155550000")
+
+    def test_correcting_does_not_use_suggested_data(self):
+        self._message("Frenos BB-222-BB de la Municipalidad del Pilar", {})
+        update = self._press("ai-customer:correct")
+
+        draft = self.context.user_data["ai_budget"]
+        self.assertFalse(draft.get("customer_phone"))
+        self.assertFalse(draft.get("customer_cuit"))
+        self.start.assert_not_awaited()
+        update.callback_query.message.reply_text.assert_awaited_once()
+        self.assertIn("teléfono", update.callback_query.message.reply_text.await_args.args[0])
+
+    def test_homonymous_customers_with_different_data_ask_which_one(self):
+        Vehicle.objects.create(
+            plate="CC-333-CC", make="Fiat", model="Uno", customer_type=Vehicle.CustomerType.PRIVATE,
+            customer_name="municipalidad del pilar", customer_phone="1166660000")
+        reply = self._message("Frenos BB-222-BB de la Municipalidad del Pilar", {})
+
+        markup = reply.await_args.kwargs["reply_markup"]
+        callbacks = [button.callback_data for row in markup.inline_keyboard for button in row]
+        self.assertIn("ai-customer:accept:0", callbacks)
+        self.assertIn("ai-customer:accept:1", callbacks)
+        self.assertIn("1166660000", reply.await_args.args[0])
+        self.start.assert_not_awaited()
+
+    def test_already_registered_plate_gets_no_suggestion(self):
+        reply = self._message("x", {"plate": "AA-111-AA"})
+
+        self.assertNotIn("ai-customer", str(reply.await_args.kwargs.get("reply_markup")))
+
+    def test_unknown_customer_behaves_as_before(self):
+        reply = self._message("x", {"customer_name": "Taller Nuevo"})
+
+        self.assertNotIn("ai-customer", str(reply.await_args.kwargs.get("reply_markup")))
+        self.assertNotIn("ai_customer_suggestion", self.context.user_data)
+
+    def test_stale_suggestion_button_does_nothing(self):
+        self.context = type("C", (), {"user_data": {"ai_budget": {"customer_name": "x"}}})()
+        update = self._press("ai-customer:accept:0")
+
+        self.start.assert_not_awaited()
+        self.assertIn("ya no está disponible", update.callback_query.edit_message_text.await_args.args[0])

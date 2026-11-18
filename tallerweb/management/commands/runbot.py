@@ -1272,6 +1272,92 @@ async def collect_ai_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     draft = merge_correction(draft, candidate)
     context.user_data["ai_budget"] = draft
     await save_active_draft(draft)
+    if await offer_ai_customer_suggestion(message, context, draft):
+        return
+    await continue_ai_budget(update, context, message, draft)
+
+
+SUGGESTED_CUSTOMER_FIELDS = ("customer_type", "customer_phone", "customer_address", "customer_cuit")
+
+
+@sync_to_async
+def find_customer_suggestions(plate, customer_name):
+    """Distinct data sets of registered customers with this name; empty when the plate is already registered."""
+    if Vehicle.objects.filter(normalized_plate=normalize_plate(plate)).exists():
+        return []
+    options = []
+    for vehicle in Vehicle.objects.filter(customer_name__iexact=customer_name).order_by("pk"):
+        option = {"customer_name": vehicle.customer_name,
+                  **{field: getattr(vehicle, field) or None for field in SUGGESTED_CUSTOMER_FIELDS}}
+        if option not in options:
+            options.append(option)
+    return options
+
+
+async def offer_ai_customer_suggestion(message, context, draft):
+    """Suggest registered customer data for a new plate; returns True when the operator must answer first."""
+    name = (draft.get("customer_name") or "").strip()
+    if not draft.get("plate") or not name or draft.get("customer_suggestion_for") == name.casefold():
+        return False
+    options = [option for option in await find_customer_suggestions(draft["plate"], name)
+               if any(option[field] and not draft.get(field) for field in SUGGESTED_CUSTOMER_FIELDS)]
+    if not options:
+        return False
+    context.user_data["ai_customer_suggestion"] = options
+    labels = {"municipalidad": "Municipalidad", "particular": "Particular"}
+    lines = [f"Ya hay vehículos registrados de {options[0]['customer_name']}. Sugiero estos datos:"]
+    for number, option in enumerate(options, start=1):
+        prefix = f"{number}) " if len(options) > 1 else ""
+        lines.append(
+            f"{prefix}Tipo: {labels.get(option['customer_type'], option['customer_type'])}; "
+            f"teléfono: {option['customer_phone'] or 'sin registrar'}; "
+            f"dirección: {option['customer_address'] or 'sin registrar'}; "
+            f"CUIT: {option['customer_cuit'] or 'sin registrar'}."
+        )
+    lines.append("Los datos que ya indicaste en el mensaje no se reemplazan. Nada se guarda hasta confirmar el presupuesto. "
+                 + ("¿Cuál usar, o prefieres corregirlos?" if len(options) > 1 else "¿Usar estos datos o corregirlos?"))
+    buttons = [InlineKeyboardButton("Usar datos sugeridos" if len(options) == 1 else f"Usar datos {number}",
+                                    callback_data=f"ai-customer:accept:{number - 1}")
+               for number in range(1, len(options) + 1)]
+    buttons.append(InlineKeyboardButton("Corregir", callback_data="ai-customer:correct"))
+    await message.reply_text("\n".join(lines), reply_markup=InlineKeyboardMarkup([[button] for button in buttons]))
+    return True
+
+
+async def ai_customer_suggestion_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    if not is_authorized(update):
+        await query.answer()
+        await query.edit_message_text("Esta cuenta no está autorizada para operar el taller.")
+        return
+    await query.answer()
+    options = context.user_data.pop("ai_customer_suggestion", None)
+    draft = context.user_data.get("ai_budget")
+    parts = query.data.split(":")
+    action = parts[1] if len(parts) > 1 else ""
+    if not options or draft is None or action not in {"accept", "correct"}:
+        await query.edit_message_text("Esta sugerencia ya no está disponible.")
+        return
+    if action == "accept":
+        try:
+            option = options[int(parts[2])]
+        except (IndexError, ValueError):
+            context.user_data["ai_customer_suggestion"] = options
+            await query.edit_message_text("Esta opción no es válida.")
+            return
+        for field in SUGGESTED_CUSTOMER_FIELDS:
+            if option[field] and not draft.get(field):
+                draft[field] = option[field]
+        await query.edit_message_text("Datos del cliente sugeridos aplicados al borrador; el mensaje tiene prioridad.")
+    else:
+        await query.edit_message_text("Entendido: no uso los datos sugeridos.")
+    draft["customer_suggestion_for"] = (draft.get("customer_name") or "").strip().casefold()
+    context.user_data["ai_budget"] = draft
+    await save_active_draft(draft)
+    await continue_ai_budget(update, context, query.message, draft)
+
+
+async def continue_ai_budget(update, context, message, draft):
     reviews = await find_ai_catalog_reviews(draft)
     for review in reviews:
         item = draft["items"][review["item_index"]]
@@ -1863,6 +1949,7 @@ class Command(BaseCommand):
         application.add_handler(CallbackQueryHandler(part_callback, pattern=r"^part:"))
         application.add_handler(CallbackQueryHandler(choose_customer_type, pattern=r"^customer:"))
         application.add_handler(CallbackQueryHandler(customer_suggestion_callback, pattern=r"^customer-suggestion:"))
+        application.add_handler(CallbackQueryHandler(ai_customer_suggestion_callback, pattern=r"^ai-customer:"))
         application.add_handler(CallbackQueryHandler(skip_optional_vehicle_field, pattern=r"^vehicle:skip$"))
         application.add_handler(CallbackQueryHandler(optional_data_callback, pattern=r"^optional:"))
         application.add_handler(CallbackQueryHandler(draft_callback, pattern=r"^draft:"))
