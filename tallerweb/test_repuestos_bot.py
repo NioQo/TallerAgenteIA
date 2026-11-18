@@ -440,6 +440,79 @@ class PartBotTests(TransactionTestCase):
         self.assertEqual([b.text for b in last_buttons(other.effective_message.reply_text)], ["Confirmar", "Cancelar"])
         self.assertEqual(len(last_buttons(update.effective_message.reply_text)), 4)
 
+    # --- ticket 15: part in the draft but not in the catalog ----------------
+
+    def uncataloged_request(self, **user_data):
+        draft = {"plate": "AA123BB", "description": "Bomba", "labor_only": False, "uncertainties": [],
+                 "items": [{"description": "Bomba de agua", "quantity": 1,
+                            "unit_price": Decimal("70000"), "total_price": None}]}
+        context = make_context(ai_budget=draft, **user_data)
+        update = self.request(context, "price", "bomba de agua", Decimal("85000"))
+        buttons = last_buttons(update.effective_message.reply_text)
+        self.assertEqual([b.callback_data.rsplit(":", 1)[1] for b in buttons[:3]], ["catalog", "budget", "both"])
+        return context, [b.callback_data for b in buttons]
+
+    def uncataloged_apply(self, index):
+        context, scopes = self.uncataloged_request()
+        picked = self.press(context, scopes[index])
+        summary = picked.callback_query.message.reply_text.await_args.args[0]
+        confirm = next(b.callback_data for b in last_buttons(picked.callback_query.message.reply_text)
+                       if b.callback_data.startswith("part:confirm:"))
+        self.assertFalse(PartCatalog.objects.filter(description="Bomba de agua").exists())
+        with patch(f"{RBOT}.show_ai_budget_draft", new=AsyncMock()) as shown:
+            self.press(context, confirm)
+            repeated = self.press(context, confirm)
+        self.assertIn("no está disponible", repeated.callback_query.edit_message_text.await_args.args[0])
+        return context, shown, summary
+
+    def test_uncataloged_budget_only_fixes_row_and_creates_nothing(self):
+        context, shown, _ = self.uncataloged_apply(1)
+        self.assertEqual(self.draft_price(context), Decimal("85000.00"))
+        self.assertFalse(PartCatalog.objects.filter(description="Bomba de agua").exists())
+        self.assertEqual(BudgetDraft.objects.get().data["items"][0]["unit_price"], "85000.00")
+        shown.assert_awaited_once()
+
+    def test_uncataloged_catalog_only_creates_part_and_keeps_draft(self):
+        context, shown, summary = self.uncataloged_apply(0)
+        self.assertIn("Nuevo repuesto", summary)
+        self.assertEqual(PartCatalog.objects.get(description="bomba de agua").suggested_unit_price,
+                         Decimal("85000.00"))
+        self.assertEqual(self.draft_price(context), Decimal("70000"))
+        shown.assert_not_awaited()
+        self.assertFalse(BudgetDraft.objects.exists())
+
+    def test_uncataloged_both_creates_part_and_fixes_row_once(self):
+        context, shown, _ = self.uncataloged_apply(2)
+        self.assertEqual(PartCatalog.objects.filter(description__iexact="bomba de agua").count(), 1)
+        self.assertEqual(self.draft_price(context), Decimal("85000.00"))
+        self.assertEqual(BudgetDraft.objects.get().data["items"][0]["unit_price"], "85000.00")
+        shown.assert_awaited_once()
+
+    def test_uncataloged_both_is_atomic_when_the_part_was_created_meanwhile(self):
+        context, scopes = self.uncataloged_request()
+        picked = self.press(context, scopes[2])
+        confirm = next(b.callback_data for b in last_buttons(picked.callback_query.message.reply_text)
+                       if b.callback_data.startswith("part:confirm:"))
+        PartCatalog.objects.create(description="Bomba de agua", suggested_unit_price=Decimal("1"))
+        result = self.press(context, confirm)
+        self.assertIn("ya existe", result.callback_query.edit_message_text.await_args.args[0])
+        self.assertEqual(self.draft_price(context), Decimal("70000"))
+        self.assertFalse(BudgetDraft.objects.exists())
+        self.assertEqual(PartCatalog.objects.get(description="Bomba de agua").suggested_unit_price, Decimal("1.00"))
+        self.assertEqual(PartCatalog.objects.filter(description__iexact="bomba de agua").count(), 1)
+
+    def test_uncataloged_cancel_changes_nothing(self):
+        context, scopes = self.uncataloged_request()
+        self.press(context, scopes[-1])
+        self.assertNotIn("part_op", context.user_data)
+        self.assertEqual(self.draft_price(context), Decimal("70000"))
+        self.assertFalse(PartCatalog.objects.filter(description="Bomba de agua").exists())
+
+    def test_uncataloged_name_without_that_row_in_the_draft_still_offers_creation(self):
+        context = make_context(ai_budget=self.open_draft())
+        update = self.request(context, "price", "Disco de freno", Decimal("100"))
+        self.assertIn("Nuevo repuesto: Disco de freno", replies(update)[0])
+
     # --- AI routing --------------------------------------------------------
 
     def ai_message(self, candidate, context):

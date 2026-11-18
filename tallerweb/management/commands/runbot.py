@@ -1573,6 +1573,7 @@ find_part_matches = sync_to_async(part_ops.find_matches)
 create_catalog_part = sync_to_async(part_ops.create_part)
 get_catalog_part_by_id = sync_to_async(part_ops.get_part)
 apply_part_price_change = sync_to_async(part_ops.apply_price_change)
+apply_new_part_price = sync_to_async(part_ops.apply_new_part_price)
 
 UNAUTHORIZED = "Esta cuenta no está autorizada para operar el taller."
 PART_KINDS = {"consultar_precio": "query", "crear_repuesto": "create", "cambiar_precio": "price"}
@@ -1725,8 +1726,38 @@ async def process_part_request(message, context, kind, name, price, unreadable_p
         await ask_which_part(message, op, f"Hay repuestos parecidos a \"{name}\". ¿Cuál es, o es uno nuevo?",
                              allow_new=True)
     else:
+        await offer_new_part(message, context, op)
+
+
+async def offer_new_part(message, context, op):
+    """A part that is not in the catalog: if the open draft has its row, ask the scope too."""
+    _, draft = open_budget_draft(context)
+    rows = draft_item_indexes(draft, [op["name"]]) if op["kind"] == "price" else []
+    if not rows:
         op["kind"] = "create"
         await show_part_summary(message, op)
+        return
+    op["target"] = None
+    op["new_part"] = True
+    op["old_price"] = clean_row_price(draft["items"][rows[0]].get("unit_price"), op["price"])
+    op["stage"] = "scope"
+    await message.reply_text(
+        f"Cambiar {op['name']} a {format_money(op['price'])}. Ese repuesto está en el borrador de presupuesto "
+        "abierto pero no en el catálogo. ¿Dónde aplico el cambio?",
+        reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("Crear en catálogo", callback_data=f"part:scope:{op['key']}:catalog")],
+            [InlineKeyboardButton("Solo este presupuesto", callback_data=f"part:scope:{op['key']}:budget")],
+            [InlineKeyboardButton("Catálogo y este presupuesto", callback_data=f"part:scope:{op['key']}:both")],
+            [InlineKeyboardButton("Cancelar", callback_data=f"part:cancel:{op['key']}")],
+        ]),
+    )
+
+
+def clean_row_price(value, fallback):
+    try:
+        return part_ops.clean_price(value)
+    except ValueError:
+        return fallback
 
 
 async def ask_which_part(message, op, text, allow_new):
@@ -1764,9 +1795,20 @@ SCOPE_TEXT = {"catalog": "Se aplicará solo al catálogo; el borrador no cambia.
               "both": "Se aplicará al catálogo y al borrador de presupuesto."}
 
 
+NEW_PART_SCOPE_TEXT = {"catalog": "Se creará en el catálogo; el borrador no cambia.",
+                       "budget": "Se corregirá solo el borrador de presupuesto; el catálogo no cambia.",
+                       "both": "Se creará en el catálogo y se corregirá el borrador de presupuesto."}
+
+
 async def show_part_summary(message, op):
     op["stage"] = "confirm"
-    if op["kind"] == "create":
+    if op.get("new_part"):
+        if op["scope"] == "budget":
+            lines = [f"{op['name']}: {format_money(op['old_price'])} → {format_money(op['price'])}"]
+        else:
+            lines = [f"Nuevo repuesto: {op['name']}: {format_money(op['price'])}"]
+        lines.append(NEW_PART_SCOPE_TEXT[op["scope"]])
+    elif op["kind"] == "create":
         lines = [f"Nuevo repuesto: {op['name']}: {format_money(op['price'])}"]
     else:
         name = op["target"]["name"] if op.get("target") else op["name"]
@@ -1813,7 +1855,8 @@ async def part_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     elif action == "scope":
         op["stage"] = "processing"
         scope = parts[3] if len(parts) > 3 else ""
-        if scope not in SCOPE_TEXT or not op.get("target") or op["kind"] != "price":
+        if (scope not in SCOPE_TEXT or op["kind"] != "price"
+                or not (op.get("target") or op.get("new_part"))):
             await query.edit_message_text(STALE_PART_BUTTON)
             return
         op["scope"] = scope
@@ -1829,9 +1872,9 @@ async def part_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
 async def part_pick(query, context, op, choice):
     if choice == "new" and op["kind"] != "query":
-        op["kind"], op["target"] = "create", None
-        await query.edit_message_text("Se creará como repuesto nuevo.")
-        await show_part_summary(query.message, op)
+        op["target"] = None
+        await query.edit_message_text("Se tratará como repuesto nuevo.")
+        await offer_new_part(query.message, context, op)
         return
     try:
         candidate = op["candidates"][int(choice)]
@@ -1852,8 +1895,53 @@ async def part_pick(query, context, op, choice):
     await continue_part_op(query.message, context, op, part)
 
 
+def reprice_draft(draft_kind, draft, indexes, price):
+    updated = deepcopy(draft)
+    for index in indexes:
+        updated["items"][index]["unit_price"] = price
+        if draft_kind == "guided":
+            updated["items"][index]["subtotal"] = money(Decimal(str(updated["items"][index]["quantity"])) * price)
+        else:
+            updated["items"][index]["total_price"] = None
+    if draft_kind == "guided":
+        updated["confirmation_key"] = str(uuid.uuid4())
+    return updated
+
+
+async def apply_new_part_op(query, context, op):
+    scope = op["scope"]
+    draft_kind, draft = open_budget_draft(context)
+    indexes = draft_item_indexes(draft, [op["name"]]) if scope in {"budget", "both"} else []
+    if scope in {"budget", "both"} and not indexes:
+        await query.edit_message_text("El borrador ya no tiene ese repuesto. No se cambió nada.")
+        return
+    updated_draft = reprice_draft(draft_kind, draft, indexes, op["price"]) if indexes else None
+    persisted = json_safe(updated_draft) if draft_kind == "ai" and indexes else None
+    part, applied = await apply_new_part_price(op["name"], op["price"], create_catalog=scope in {"catalog", "both"},
+                                               draft_data=persisted)
+    if not applied:
+        await query.edit_message_text(f"\"{part.description}\" ya existe en el catálogo; no se creó otro ni se "
+                                      "cambió nada. Vuelve a iniciar la operación.")
+        return
+    lines = []
+    if part is not None:
+        lines.append(f"Repuesto creado: {part.description} a {format_money(part.suggested_unit_price)}.")
+    if indexes:
+        context.user_data["budget" if draft_kind == "guided" else "ai_budget"] = updated_draft
+        lines.append(f"Borrador actualizado: {op['name']} a {format_money(op['price'])}.")
+    await query.edit_message_text("\n".join(lines))
+    if indexes:
+        if draft_kind == "guided":
+            await show_budget_summary(query.message, updated_draft)
+        else:
+            await show_ai_budget_draft(query.message, updated_draft)
+
+
 async def apply_part_op(query, context, op):
     scope = op.get("scope", "catalog")
+    if op.get("new_part"):
+        await apply_new_part_op(query, context, op)
+        return
     if op["kind"] == "create":
         part, created = await create_catalog_part(op["name"], op["price"])
         if created:

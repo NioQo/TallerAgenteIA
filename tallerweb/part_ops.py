@@ -130,5 +130,23 @@ def apply_price_change(part_id: int, expected_price, price, *, update_catalog, d
         return part, True
 
 
+def apply_new_part_price(name, price, *, create_catalog, draft_data=None):
+    """Apply a confirmed price operation for a part that is not in the catalog yet.
+
+    Creating the part and persisting the draft share one transaction. If the part
+    appeared in the meantime nothing is written. Returns (part, applied); `part`
+    is the created or conflicting catalog part, or None when only the draft changed.
+    """
+    with transaction.atomic():
+        part = None
+        if create_catalog:
+            part, created = create_part(name, price)
+            if not created:
+                return part, False
+        if draft_data is not None:
+            BudgetDraft.objects.update_or_create(slot="authorized", defaults={"data": draft_data})
+        return part, True
+
+
 def get_part(part_id: int):
     return PartCatalog.objects.filter(pk=part_id).first()
