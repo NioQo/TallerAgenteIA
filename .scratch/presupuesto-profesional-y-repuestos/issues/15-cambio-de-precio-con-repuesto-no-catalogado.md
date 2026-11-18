@@ -1,4 +1,4 @@
-# 15: Cambio de precio con borrador abierto cuando el repuesto del borrador no está en el catálogo
+﻿# 15: Cambio de precio con borrador abierto cuando el repuesto del borrador no está en el catálogo
 
 **Tipo:** requisito parcial (caso límite). **Prioridad:** baja.
 
@@ -27,18 +27,18 @@ Si el Operador cambia el precio de un repuesto que está en el borrador abierto 
   - **Catálogo** y **ambos:** crean el repuesto en el catálogo con el precio nuevo (tras confirmar el resumen) y, en "ambos", también corrigen el renglón.
   - Nada se guarda sin confirmación, y un botón obsoleto o repetido no aplica cambios distintos ni crea duplicados.
 
-## Decisión pendiente
+## Decisión tomada (2026-11-17)
 
-La especificación no dice qué significa "catálogo" cuando el repuesto no existe en él. La propuesta de arriba (crear el repuesto con el precio nuevo) es una interpretación. Confirmar con el usuario o, si prefiere, limitar la pregunta a "este presupuesto" / "crear en catálogo" / "ambos". No implementar hasta resolverlo.
+Tres opciones: este presupuesto / catálogo / ambos. "Catálogo" crea el repuesto con el precio nuevo y el nombre del renglón, tras confirmar el resumen de alta. Si el precio del renglón cambió entre el resumen y la confirmación, no se aplica nada.
 
 ## Criterios de aceptación
 
-- [ ] Con un borrador abierto que contiene el repuesto, el cambio de precio pregunta el destino aunque el repuesto no esté en el catálogo.
-- [ ] "Este presupuesto" corrige solo el renglón del borrador y no toca el catálogo.
-- [ ] "Catálogo" no cambia el borrador y crea el repuesto solo tras confirmar.
-- [ ] "Ambos" aplica las dos cosas de forma atómica.
-- [ ] Cancelar no cambia nada. Un botón repetido u obsoleto no duplica ni aplica cambios distintos.
-- [ ] Los repuestos que ya están en el catálogo mantienen el comportamiento actual.
+- [x] Con un borrador abierto que contiene el repuesto, el cambio de precio pregunta el destino aunque el repuesto no esté en el catálogo.
+- [x] "Este presupuesto" corrige solo el renglón del borrador y no toca el catálogo.
+- [x] "Catálogo" no cambia el borrador y crea el repuesto solo tras confirmar.
+- [x] "Ambos" aplica las dos cosas de forma atómica.
+- [x] Cancelar no cambia nada. Un botón repetido u obsoleto no duplica ni aplica cambios distintos.
+- [x] Los repuestos que ya están en el catálogo mantienen el comportamiento actual.
 
 ## Pruebas necesarias
 
@@ -49,4 +49,5 @@ La especificación no dice qué significa "catálogo" cuando el repuesto no exis
 
 ## Dependencias
 
-Ninguna técnica. Bloqueado por la decisión del usuario descrita arriba.
+Ninguna técnica. Ninguna.
+

@@ -1737,9 +1737,12 @@ async def offer_new_part(message, context, op):
         op["kind"] = "create"
         await show_part_summary(message, op)
         return
+    row = draft["items"][rows[0]]
     op["target"] = None
     op["new_part"] = True
-    op["old_price"] = clean_row_price(draft["items"][rows[0]].get("unit_price"), op["price"])
+    op["name"] = " ".join(row["description"].split())  # the row's own spelling is what the catalog gets
+    op["row_price"] = clean_row_price(row.get("unit_price"), None)
+    op["old_price"] = op["row_price"] if op["row_price"] is not None else op["price"]
     op["stage"] = "scope"
     await message.reply_text(
         f"Cambiar {op['name']} a {format_money(op['price'])}. Ese repuesto está en el borrador de presupuesto "
@@ -1914,6 +1917,11 @@ async def apply_new_part_op(query, context, op):
     indexes = draft_item_indexes(draft, [op["name"]]) if scope in {"budget", "both"} else []
     if scope in {"budget", "both"} and not indexes:
         await query.edit_message_text("El borrador ya no tiene ese repuesto. No se cambió nada.")
+        return
+    if indexes and op.get("row_price") is not None and any(
+            clean_row_price(draft["items"][index].get("unit_price"), None) != op["row_price"] for index in indexes):
+        await query.edit_message_text("El precio en el borrador cambió desde el resumen. No se cambió nada; "
+                                      "vuelve a iniciar la operación.")
         return
     updated_draft = reprice_draft(draft_kind, draft, indexes, op["price"]) if indexes else None
     persisted = json_safe(updated_draft) if draft_kind == "ai" and indexes else None

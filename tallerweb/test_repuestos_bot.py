@@ -475,7 +475,7 @@ class PartBotTests(TransactionTestCase):
     def test_uncataloged_catalog_only_creates_part_and_keeps_draft(self):
         context, shown, summary = self.uncataloged_apply(0)
         self.assertIn("Nuevo repuesto", summary)
-        self.assertEqual(PartCatalog.objects.get(description="bomba de agua").suggested_unit_price,
+        self.assertEqual(PartCatalog.objects.get(description="Bomba de agua").suggested_unit_price,
                          Decimal("85000.00"))
         self.assertEqual(self.draft_price(context), Decimal("70000"))
         shown.assert_not_awaited()
@@ -500,6 +500,48 @@ class PartBotTests(TransactionTestCase):
         self.assertFalse(BudgetDraft.objects.exists())
         self.assertEqual(PartCatalog.objects.get(description="Bomba de agua").suggested_unit_price, Decimal("1.00"))
         self.assertEqual(PartCatalog.objects.filter(description__iexact="bomba de agua").count(), 1)
+
+    def test_uncataloged_confirmation_is_stale_if_the_row_price_changed(self):
+        context, scopes = self.uncataloged_request()
+        picked = self.press(context, scopes[2])
+        confirm = next(b.callback_data for b in last_buttons(picked.callback_query.message.reply_text)
+                       if b.callback_data.startswith("part:confirm:"))
+        context.user_data["ai_budget"]["items"][0]["unit_price"] = Decimal("99000")
+        result = self.press(context, confirm)
+        self.assertIn("cambió desde el resumen", result.callback_query.edit_message_text.await_args.args[0])
+        self.assertEqual(self.draft_price(context), Decimal("99000"))
+        self.assertFalse(PartCatalog.objects.filter(description="Bomba de agua").exists())
+
+    def test_uncataloged_guided_draft_recalculates_subtotal(self):
+        guided = {"vehicle": Mock(plate="AA123BB"), "description": "Bomba", "labor_amount": Decimal("0"),
+                  "items": [{"description": "Bomba de agua", "quantity": 2, "unit_price": Decimal("70000"),
+                             "subtotal": Decimal("140000")}], "confirmation_key": "old"}
+        context = make_context(budget=guided)
+        update = self.request(context, "price", "bomba de agua", Decimal("85000"))
+        budget_scope = next(b.callback_data for b in last_buttons(update.effective_message.reply_text)
+                            if b.callback_data.endswith(":budget"))
+        picked = self.press(context, budget_scope)
+        confirm = next(b.callback_data for b in last_buttons(picked.callback_query.message.reply_text)
+                       if b.callback_data.startswith("part:confirm:"))
+        with patch(f"{RBOT}.show_budget_summary", new=AsyncMock()) as shown:
+            self.press(context, confirm)
+        item = context.user_data["budget"]["items"][0]
+        self.assertEqual(item["subtotal"], Decimal("170000.00"))
+        self.assertNotEqual(context.user_data["budget"]["confirmation_key"], "old")
+        self.assertFalse(PartCatalog.objects.filter(description="Bomba de agua").exists())
+        shown.assert_awaited_once()
+
+    def test_uncataloged_pick_new_among_similar_asks_scope(self):
+        PartCatalog.objects.create(description="Bomba de agua Luk", suggested_unit_price=Decimal("2"))
+        draft = {"items": [{"description": "Bomba de agua", "quantity": 1, "unit_price": Decimal("70000"),
+                            "total_price": None}]}
+        context = make_context(ai_budget=draft)
+        update = self.request(context, "price", "Bomba de agua", Decimal("85000"))
+        new = next(b.callback_data for b in last_buttons(update.effective_message.reply_text)
+                   if b.text == "Es uno nuevo")
+        picked = self.press(context, new)
+        self.assertEqual([b.callback_data.rsplit(":", 1)[1] for b in last_buttons(picked.callback_query.message.reply_text)[:3]],
+                         ["catalog", "budget", "both"])
 
     def test_uncataloged_cancel_changes_nothing(self):
         context, scopes = self.uncataloged_request()
