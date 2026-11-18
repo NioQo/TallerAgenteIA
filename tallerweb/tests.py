@@ -976,10 +976,10 @@ class TelegramVehicleFlowTests(TransactionTestCase):
         self.assertEqual(context.user_data["budget"]["optional_vehicle_updates"]["color"], "Blanca")
         self.assertTrue(context.user_data["budget"]["optional_replacement_confirmed"])
 
-    def test_new_vehicle_can_explicitly_accept_matching_customer_data(self):
+    def test_accepting_customer_suggestion_prompts_for_color_before_saving(self):
         import asyncio
         from unittest.mock import AsyncMock, Mock, patch
-        from tallerweb.management.commands.runbot import customer_suggestion_callback
+        from tallerweb.management.commands.runbot import COLOR, collect_vehicle_field, customer_suggestion_callback
 
         source = Vehicle.objects.create(
             plate="SOURCE-01", make="Ford", model="Ranger", customer_type=Vehicle.CustomerType.MUNICIPALITY,
@@ -992,6 +992,7 @@ class TelegramVehicleFlowTests(TransactionTestCase):
             "customer_name": source.customer_name, "customer_suggestion": source,
         }
         update = Mock()
+        update.effective_message = Mock()
         update.effective_user.id = 123456
         update.callback_query.data = "customer-suggestion:accept"
         update.callback_query.answer = AsyncMock()
@@ -999,12 +1000,93 @@ class TelegramVehicleFlowTests(TransactionTestCase):
         with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
             asyncio.run(customer_suggestion_callback(update, context))
 
-        vehicle = Vehicle.objects.get(normalized_plate="NEW001")
+        self.assertEqual(context.user_data["vehicle_step"], COLOR)
+        update.callback_query.edit_message_text.assert_awaited_once()
+        self.assertIn("color", update.callback_query.edit_message_text.await_args.args[0].lower())
+        self.assertFalse(Vehicle.objects.filter(normalized_plate="NEW001").exists())
+        buttons = update.callback_query.edit_message_text.await_args.kwargs["reply_markup"].inline_keyboard
+        self.assertEqual(buttons[0][0].text, "Omitir")
+
+        update.effective_message.reply_text = AsyncMock()
+        update.effective_message.text = "Blanca"
+        with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
+            asyncio.run(collect_vehicle_field(update, context))
+
+        self.assertTrue(update.effective_message.reply_text.await_args_list)
+        self.assertIn("registrado", update.effective_message.reply_text.await_args.args[0].lower())
+        self.assertEqual(context.user_data, {})
+        vehicle = Vehicle.objects.exclude(pk=source.pk).get()
         self.assertEqual(vehicle.customer_type, Vehicle.CustomerType.MUNICIPALITY)
         self.assertEqual(vehicle.customer_phone, "555-1234")
         self.assertEqual(vehicle.customer_address, "Rivadavia 660")
         self.assertEqual(vehicle.customer_cuit, "30-99900582-5")
+        self.assertEqual(vehicle.color, "Blanca")
         self.assertEqual(Vehicle.objects.count(), 2)
+
+    def test_accepting_customer_suggestion_can_skip_color_and_saves_without_it(self):
+        import asyncio
+        from unittest.mock import AsyncMock, Mock, patch
+        from tallerweb.management.commands.runbot import COLOR, customer_suggestion_callback, skip_optional_vehicle_field
+
+        source = Vehicle.objects.create(
+            plate="SOURCE-02", make="Ford", model="Ranger", customer_type=Vehicle.CustomerType.MUNICIPALITY,
+            customer_name="Municipalidad del Pilar", customer_phone="555-1234",
+            customer_address="Rivadavia 660", customer_cuit="30-99900582-5",
+        )
+        context = Mock()
+        context.user_data = {
+            "plate": "NEW-002", "make": "Ford", "model": "Ranger",
+            "customer_name": source.customer_name, "customer_suggestion": source,
+        }
+        update = Mock()
+        update.effective_message = Mock()
+        update.effective_user.id = 123456
+        update.callback_query.data = "customer-suggestion:accept"
+        update.callback_query.answer = AsyncMock()
+        update.callback_query.edit_message_text = AsyncMock()
+        with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
+            asyncio.run(customer_suggestion_callback(update, context))
+            self.assertEqual(context.user_data["vehicle_step"], COLOR)
+            update.callback_query.data = "vehicle:skip"
+            asyncio.run(skip_optional_vehicle_field(update, context))
+
+        vehicle = Vehicle.objects.exclude(pk=source.pk).get()
+        self.assertEqual(vehicle.color, "")
+        self.assertEqual(vehicle.customer_address, "Rivadavia 660")
+        self.assertEqual(vehicle.customer_cuit, "30-99900582-5")
+
+    def test_stale_or_unauthorized_suggestion_callback_cannot_create_vehicle(self):
+        import asyncio
+        from unittest.mock import AsyncMock, Mock, patch
+        from tallerweb.management.commands.runbot import customer_suggestion_callback
+
+        source = Vehicle.objects.create(
+            plate="SOURCE-03", make="Ford", model="Ranger", customer_type=Vehicle.CustomerType.MUNICIPALITY,
+            customer_name="Municipalidad del Pilar", customer_phone="555-1234",
+        )
+        context = Mock()
+        context.user_data = {
+            "plate": "NEW-003", "make": "Ford", "model": "Ranger",
+            "customer_name": source.customer_name, "customer_suggestion": source,
+        }
+        update = Mock()
+        update.effective_user = Mock(id=123456)
+        update.callback_query.data = "customer-suggestion:accept"
+        update.callback_query.answer = AsyncMock()
+        update.callback_query.edit_message_text = AsyncMock()
+        with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
+            asyncio.run(customer_suggestion_callback(update, context))
+            state_after_accepting = dict(context.user_data)
+            asyncio.run(customer_suggestion_callback(update, context))
+
+        self.assertEqual(context.user_data, state_after_accepting)
+        self.assertEqual(Vehicle.objects.count(), 1)
+
+        update.effective_user.id = 999999
+        with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
+            asyncio.run(customer_suggestion_callback(update, context))
+        self.assertEqual(context.user_data, state_after_accepting)
+        self.assertEqual(Vehicle.objects.count(), 1)
 
     def test_vehicle_guided_flow_can_skip_optional_fields_and_saves_them(self):
         import asyncio

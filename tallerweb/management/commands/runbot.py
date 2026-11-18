@@ -987,6 +987,19 @@ async def choose_customer_type(update: Update, context: ContextTypes.DEFAULT_TYP
     await query.edit_message_text("Escribe el nombre del cliente.")
 
 
+async def persist_guided_vehicle(context):
+    keys = ("plate", "make", "model", "color", "customer_type", "customer_name",
+            "customer_phone", "customer_address", "customer_cuit")
+    try:
+        vehicle = await save_vehicle({key: context.user_data[key] for key in keys if key in context.user_data})
+        recovered = False
+    except IntegrityError:
+        vehicle = await get_vehicle(normalize_plate(context.user_data["plate"]))
+        recovered = True
+    context.user_data.clear()
+    return vehicle, recovered
+
+
 async def skip_optional_vehicle_field(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     query = update.callback_query
     if not is_authorized(update):
@@ -995,6 +1008,12 @@ async def skip_optional_vehicle_field(update: Update, context: ContextTypes.DEFA
         return
     await query.answer()
     step = context.user_data.get("vehicle_step")
+    if step == COLOR and context.user_data.get("customer_suggestion_accepted"):
+        vehicle, recovered = await persist_guided_vehicle(context)
+        message = "La patente ya estaba registrada; recuperé el vehículo existente." if recovered else \
+            "Vehículo registrado con los datos aceptados del cliente."
+        await query.edit_message_text(format_vehicle(vehicle, message))
+        return
     next_step = {COLOR: CUSTOMER_ADDRESS, CUSTOMER_ADDRESS: CUSTOMER_CUIT}.get(step)
     if next_step:
         context.user_data["vehicle_step"] = next_step
@@ -1007,17 +1026,10 @@ async def skip_optional_vehicle_field(update: Update, context: ContextTypes.DEFA
     if step != CUSTOMER_CUIT:
         await query.edit_message_text("Esta opción ya no está disponible.")
         return
-    try:
-        keys = ("plate", "make", "model", "color", "customer_type", "customer_name",
-                "customer_phone", "customer_address", "customer_cuit")
-        vehicle = await save_vehicle({key: context.user_data[key] for key in keys if key in context.user_data})
-    except IntegrityError:
-        vehicle = await get_vehicle(normalize_plate(context.user_data["plate"]))
-        context.user_data.clear()
-        await query.edit_message_text(format_vehicle(vehicle, "La patente ya estaba registrada; recuperé el vehículo existente."))
-        return
-    context.user_data.clear()
-    await query.edit_message_text(format_vehicle(vehicle, "Vehículo registrado correctamente."))
+    vehicle, recovered = await persist_guided_vehicle(context)
+    message = "La patente ya estaba registrada; recuperé el vehículo existente." if recovered else \
+        "Vehículo registrado correctamente."
+    await query.edit_message_text(format_vehicle(vehicle, message))
 
 
 async def customer_suggestion_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -1042,20 +1054,18 @@ async def customer_suggestion_callback(update: Update, context: ContextTypes.DEF
             ]]),
         )
         return
-    try:
-        vehicle = await save_vehicle({
-            "plate": context.user_data["plate"], "make": context.user_data["make"],
-            "model": context.user_data["model"], "customer_type": suggestion.customer_type,
-            "customer_name": context.user_data["customer_name"], "customer_phone": suggestion.customer_phone,
-            "customer_address": suggestion.customer_address, "customer_cuit": suggestion.customer_cuit,
-        })
-    except IntegrityError:
-        vehicle = await get_vehicle(normalize_plate(context.user_data["plate"]))
-        context.user_data.clear()
-        await query.edit_message_text(format_vehicle(vehicle, "La patente ya estaba registrada; recuperé el vehículo existente."))
-        return
-    context.user_data.clear()
-    await query.edit_message_text(format_vehicle(vehicle, "Vehículo registrado con los datos aceptados del cliente."))
+    context.user_data.update({
+        "customer_type": suggestion.customer_type,
+        "customer_phone": suggestion.customer_phone,
+        "customer_address": suggestion.customer_address,
+        "customer_cuit": suggestion.customer_cuit,
+        "customer_suggestion_accepted": True,
+        "vehicle_step": COLOR,
+    })
+    await query.edit_message_text(
+        "Escribe el color del vehículo o pulsa Omitir.",
+        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("Omitir", callback_data="vehicle:skip")]]),
+    )
 
 
 async def collect_vehicle_field(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -1189,6 +1199,12 @@ async def collect_vehicle_field(update: Update, context: ContextTypes.DEFAULT_TY
                 )
                 return
             context.user_data[field] = value
+        if step == COLOR and context.user_data.get("customer_suggestion_accepted"):
+            vehicle, recovered = await persist_guided_vehicle(context)
+            result = "La patente ya estaba registrada; recuperé el vehículo existente." if recovered else \
+                "Vehículo registrado con los datos aceptados del cliente."
+            await message.reply_text(format_vehicle(vehicle, result))
+            return
         next_step = {COLOR: CUSTOMER_ADDRESS, CUSTOMER_ADDRESS: CUSTOMER_CUIT}.get(step)
         if next_step is not None:
             context.user_data["vehicle_step"] = next_step
@@ -1198,17 +1214,10 @@ async def collect_vehicle_field(update: Update, context: ContextTypes.DEFAULT_TY
                 reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("Omitir", callback_data="vehicle:skip")]]),
             )
             return
-        try:
-            keys = ("plate", "make", "model", "color", "customer_type", "customer_name",
-                    "customer_phone", "customer_address", "customer_cuit")
-            vehicle = await save_vehicle({key: context.user_data[key] for key in keys if key in context.user_data})
-        except IntegrityError:
-            vehicle = await get_vehicle(normalize_plate(context.user_data["plate"]))
-            context.user_data.clear()
-            await message.reply_text(format_vehicle(vehicle, "La patente ya estaba registrada; recuperé el vehículo existente."))
-            return
-        context.user_data.clear()
-        await message.reply_text(format_vehicle(vehicle, "Vehículo registrado correctamente."))
+        vehicle, recovered = await persist_guided_vehicle(context)
+        result = "La patente ya estaba registrada; recuperé el vehículo existente." if recovered else \
+            "Vehículo registrado correctamente."
+        await message.reply_text(format_vehicle(vehicle, result))
 
 
 @sync_to_async
