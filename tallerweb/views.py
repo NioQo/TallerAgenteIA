@@ -234,10 +234,11 @@ def _part_form_errors(name, raw_price, exclude_pk=None):
 @login_required
 def part_list(request):
     query = request.GET.get("q", "").strip()
-    parts = PartCatalog.objects.all()
+    parts = sorted(PartCatalog.objects.all(),
+                   key=lambda part: (part_ops.normalize_name(part.description), part.description, part.pk))
     if query:
-        needle = query.casefold()
-        parts = [part for part in parts if needle in part.description.casefold()]
+        needle = part_ops.normalize_name(query)
+        parts = [part for part in parts if needle in part_ops.normalize_name(part.description)]
     return render(request, "part_list.html", {"parts": parts, "query": query,
                                                "catalog_empty": not PartCatalog.objects.exists()})
 

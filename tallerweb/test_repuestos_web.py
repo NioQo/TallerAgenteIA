@@ -38,6 +38,33 @@ class PartWebTests(TestCase):
         self.assertLess(content.index("Filtro de aceite"), content.index("Kit de Embrague"))
         self.assertContains(response, self.kit.updated_at.astimezone().strftime("%d/%m/%Y"))
 
+    def _listed_names(self, **params):
+        response = self.client.get(reverse("part_list"), params)
+        return [part.description for part in response.context["parts"]]
+
+    def test_list_order_ignores_case_and_accents(self):
+        PartCatalog.objects.all().delete()
+        for name in ("Zapata", "reparación volante", "Árbol", "amortiguador", "Bujía"):
+            PartCatalog.objects.create(description=name, suggested_unit_price=Decimal("1"))
+        self.assertEqual(self._listed_names(),
+                         ["amortiguador", "Árbol", "Bujía", "reparación volante", "Zapata"])
+
+    def test_search_keeps_alphabetical_order(self):
+        PartCatalog.objects.all().delete()
+        for name in ("zapata trasera", "Árbol de levas", "amortiguador", "Bujía a"):
+            PartCatalog.objects.create(description=name, suggested_unit_price=Decimal("1"))
+        self.assertEqual(self._listed_names(q="a"),
+                         ["amortiguador", "Árbol de levas", "Bujía a", "zapata trasera"])
+        self.assertEqual(self._listed_names(q="ARBOL"), ["Árbol de levas"])
+
+    def test_names_differing_only_in_case_or_accent_have_stable_order(self):
+        PartCatalog.objects.all().delete()
+        for name in ("arbol", "Árbol", "árbol", "Arbol"):
+            PartCatalog.objects.create(description=name, suggested_unit_price=Decimal("1"))
+        first = self._listed_names()
+        self.assertEqual(first, self._listed_names())
+        self.assertEqual(sorted(first), sorted(["arbol", "Árbol", "árbol", "Arbol"]))
+
     def test_search_by_part_of_name_ignores_case(self):
         response = self.client.get(reverse("part_list"), {"q": "EMBRAG"})
         self.assertContains(response, "Kit de Embrague")
