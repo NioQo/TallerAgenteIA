@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** mostrar los datos opcionales y las observaciones en la ficha web del vehículo y agregarlos al final de la exportación CSV.
 
-**Status:** pendiente.
+**Status:** completado (implementado y verificado localmente en el ticket 07). Sin hallazgos en la revisión del 2026-11-17.
 
 **Blocked by:** [01](01-observaciones.md) y [02](02-datos-opcionales-cliente-vehiculo.md).
 

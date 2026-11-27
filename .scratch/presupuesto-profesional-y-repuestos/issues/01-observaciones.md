@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** permitir una Observación opcional en cada repuesto y en la mano de obra de un presupuesto. Se carga en lenguaje natural y en el flujo guiado, y se muestra en el resumen del bot antes de confirmar.
 
-**Status:** pendiente.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Blocked by:** None (can start immediately).
 

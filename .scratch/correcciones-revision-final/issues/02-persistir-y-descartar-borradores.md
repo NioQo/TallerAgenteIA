@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent — Corrección de error P1.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** La revisión cambió la mano de obra guiada en memoria, pero el borrador persistido conservó el importe anterior. También reprodujo que, tras descartar, un botón antiguo aún crea un presupuesto. Incumple la spec IA, criterios 7 y 9; ticket IA 02, criterios 1–3; ticket IA 04, criterios 2–3.
 

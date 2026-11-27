@@ -2,7 +2,7 @@
 
 **Tipo:** error. **Prioridad:** baja. Encontrado por la prueba del caso 6 del ticket [16](16-cobertura-de-pruebas-pendiente.md).
 
-**Status:** pendiente.
+**Status:** resuelto (2026-11-17). El aviso de IA caída ahora menciona `/repuesto` y se quitó `@expectedFailure` de la prueba.
 
 **Especificación:** "La caída de la IA no impide completar un presupuesto" y "Respaldo sin IA: `/repuesto`".
 

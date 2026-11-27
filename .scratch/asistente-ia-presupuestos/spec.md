@@ -63,3 +63,7 @@ Ampliación posterior (pendiente): [Presupuesto profesional y repuestos](../pres
 - [02 — Persistir y recuperar borradores](issues/02-persistir-borradores.md)
 - [03 — Corregir versiones y preservar compatibilidad](issues/03-correcciones-y-versiones.md)
 - [04 — Proteger confirmación y manejo de fallos](issues/04-confirmacion-y-fallos.md)
+
+## Cierre (2026-11-27)
+
+Ampliación implementada y cerrada por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Las verificaciones manuales que quedaron sin registrar se anotan en el estado de cada ticket.

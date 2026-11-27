@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent — Corrección de error P1.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** En la revisión se reprodujo la confirmación de un presupuesto con mano de obra `-100`; además, desapareció un repuesto con precio total ambiguo y se aceptaron en silencio datos de cliente contradictorios con el vehículo existente. Incumple la spec IA, reglas 15, 18 y 31; criterios 3–5 y 9; ticket IA 01, criterios 3–7; ticket IA 04, criterio 5.
 

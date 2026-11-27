@@ -2,7 +2,7 @@
 
 **Tipo:** cobertura. **Prioridad:** media. No es un error confirmado: son comportamientos que la especificación exige y que hoy no tienen una prueba que los demuestre. Si alguna de estas pruebas falla, se abre un ticket de error aparte.
 
-**Status:** hecho (2026-11-17). Pruebas en `tallerweb/test_cobertura_especificacion.py`. Caso 7 cubierto con pruebas web y de capa de servicio, más las del bot ya existentes. Caso 6 encontró un error: [18](18-ia-caida-no-indica-repuesto.md), marcado `expectedFailure`.
+**Status:** hecho (2026-11-17). Pruebas en `tallerweb/test_cobertura_especificacion.py`. Caso 7 cubierto con pruebas web y de capa de servicio, más las del bot ya existentes. Caso 6 encontró un error: [18](18-ia-caida-no-indica-repuesto.md), ya resuelto y sin `expectedFailure`.
 
 **Blocked by:** [09](09-reemplazo-dato-opcional-confirmado.md) y [10](10-borrador-ia-datos-opcionales-corregibles.md), para no escribir pruebas del mismo flujo dos veces. Los casos que no tocan datos opcionales pueden empezar de inmediato.
 

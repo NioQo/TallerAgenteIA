@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Validar el borrador completo antes de confirmar; 03 — Enviar solo el mensaje actual a OpenAI; 05 — Aplicar correcciones parciales sin perder datos; 06 — Continuar el borrador por el flujo guiado; 07 — Completar el flujo de presupuesto por lenguaje natural; 08 — Corregir presupuestos pendientes mediante lenguaje natural.
 
-**Status:** pending-verification — Sin clave/servicio real en la revisión; no se asume defecto del modelo.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. La verificación con el servicio real no se registró formalmente.
 
 **Problema y requisito afectado:** spec IA, criterios 1–11 y cuestión operativa 55; tickets IA 01, 03 y 04. Los tests existentes simulan la extracción y no verifican comprensión, latencia ni formato del proveedor real.
 

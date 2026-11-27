@@ -63,3 +63,7 @@ Se centraliza en un único lugar, usado por la web y por el PDF, y reemplazable 
 - [02 — Estilo FT MOTORS híbrido](issues/02-estilo-ft-motors-hibrido.md)
 - [03 — Modo oscuro](issues/03-modo-oscuro.md)
 - [04 — Verificación y regresiones](issues/04-verificacion-y-regresiones.md)
+
+## Cierre (2026-11-27)
+
+Ampliación implementada y cerrada por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Las verificaciones manuales que quedaron sin registrar se anotan en el estado de cada ticket.

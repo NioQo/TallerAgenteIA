@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent — Corrección de error P1; requiere cerrar el tratamiento operativo antes de habilitar la integración real.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** El ticket IA 02, comentario de definición operativa, y README acordaron enviar solo el mensaje actual, nunca el borrador previo. La revisión capturó el teléfono del borrador previo en el JSON enviado. También reprodujo un fallo al serializar un `Decimal` guardado en ese borrador en la siguiente interacción. Incumple la spec IA, alcance 13–15, cuestión operativa 55 y criterio 2.
 

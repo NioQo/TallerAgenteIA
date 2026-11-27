@@ -4,7 +4,7 @@
 
 **Blocked by:** Ninguno (puede comenzar inmediatamente).
 
-**Status:** implementation-complete; authorized real Telegram connection verified
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Especificación: Alcance de la demo](../spec.md#alcance-de-la-demo).
 

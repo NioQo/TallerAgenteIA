@@ -4,7 +4,7 @@
 
 **Blocked by:** 08 — Registrar el trabajo terminado.
 
-**Status:** implementation-complete; recorrido real parcialmente verificado, cierre y resumen mensual pendientes
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. No se registró el recorrido manual de cierre con ARS 75.000 y resumen mensual; cubierto por pruebas automatizadas.
 
 **Referencia:** [Gestión web e historial](../spec.md#gestión-web-e-historial); [Recorrido principal](../spec.md#recorrido-principal), pasos 1–8, especialmente el resumen sin doble conteo del paso 7.
 

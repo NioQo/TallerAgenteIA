@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** rediseñar el PDF de los presupuestos nuevos con la estructura del Excel del taller, con un diseño profesional, el logotipo FT MOTORS, observaciones, datos opcionales y un pie con titular, CUIT y firma.
 
-**Status:** pendiente.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Blocked by:** [01](01-observaciones.md) y [02](02-datos-opcionales-cliente-vehiculo.md).
 

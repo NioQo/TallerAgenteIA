@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** permitir consultar, crear y cambiar el precio de repuestos desde Telegram en lenguaje natural, con confirmación explícita, y con `/repuesto` como respaldo guiado.
 
-**Status:** pendiente.
+**Status:** completado (implementado y verificado localmente en el ticket 07). La revisión del 2026-11-17 encontró correcciones en los tickets [11](11-reglas-repuestos-unificadas-web-bot.md) y [15](15-cambio-de-precio-con-repuesto-no-catalogado.md).
 
 **Blocked by:** None (can start immediately). Conviene coordinarlo con [01](01-observaciones.md) porque ambos tocan la extracción IA.
 

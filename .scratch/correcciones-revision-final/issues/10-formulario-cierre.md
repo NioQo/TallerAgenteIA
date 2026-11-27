@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent — Error reproducido y requisito de la interfaz incumplido P2.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** la pantalla solo ofrece una fila para agregar un material adicional. Con importe inválido, la vista redirige sin error visible ni conservación de campos. Incumple spec base, gestión web, criterio 62; spec web, accesibilidad 15, criterios 3 y 5; ticket base 08, criterio 1; ticket web 02, criterios 5–6.
 

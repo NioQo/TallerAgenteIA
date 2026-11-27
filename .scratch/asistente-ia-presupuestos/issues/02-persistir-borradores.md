@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** permitir que la cuenta autorizada retome un presupuesto en preparación después de un reinicio, sin convertir el borrador en presupuesto emitido.
 
-**Status:** implemented
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Especificación del asistente IA](../spec.md), alcance y criterios 7, 8 y 11; [Glosario: Borrador de presupuesto](../../../GLOSSARY.md#borrador-de-presupuesto).
 

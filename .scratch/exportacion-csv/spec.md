@@ -70,3 +70,7 @@ Se exportan seis conjuntos de datos, relacionados entre sí por **patente** y **
 - [01 — Descargar la exportación](issues/01-descargar-exportacion.md)
 - [02 — Verificación en Excel y regresiones visuales](issues/02-verificacion-excel-y-regresiones.md)
 - [03 — Despliegue y verificación en la notebook](issues/03-despliegue-notebook.md)
+
+## Cierre (2026-11-27)
+
+Ampliación implementada y cerrada por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Las verificaciones manuales que quedaron sin registrar se anotan en el estado de cada ticket.

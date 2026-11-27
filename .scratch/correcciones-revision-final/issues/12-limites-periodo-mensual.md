@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent — Corrección de error P2.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** `year=9999` pasa la validación actual (1–9999) y falla al construir límites de fecha en SQLite con `OverflowError`. Incumple spec web, criterios 3 y 5 sobre validación/errores; spec base, gestión web, resumen mensual.
 

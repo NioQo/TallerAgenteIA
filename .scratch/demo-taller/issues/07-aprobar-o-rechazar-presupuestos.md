@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 — Corregir mediante nuevas versiones.
 
-**Status:** implementation-complete
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Gestión web e historial](../spec.md#gestión-web-e-historial), estados; [Recorrido principal](../spec.md#recorrido-principal), paso 4. Aclaración aprobada en la conversación de descomposición: aprobar o rechazar cierra las correcciones; los cambios de un trabajo aprobado se registran al terminarlo.
 

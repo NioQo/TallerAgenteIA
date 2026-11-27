@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** verificar en el PC, con datos de prueba, el recorrido completo del presupuesto del Excel y las regresiones, y registrar qué se verificó realmente.
 
-**Status:** aceptación local completada; despliegue pendiente del ticket 08.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Blocked by:** [01](01-observaciones.md) a [06](06-ficha-y-exportacion.md).
 

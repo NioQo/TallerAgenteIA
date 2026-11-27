@@ -39,3 +39,7 @@ Los tickets 01–12 corrigen errores o requisitos incumplidos. El ticket 13 regi
 15. [15 — Verificar extracción con OpenAI real](issues/15-verificacion-openai-real.md)
 
 Los tickets de corrección se consideran nuevas tareas. Los tickets originales y su registro histórico no se reemplazan ni se modifican.
+
+## Cierre (2026-11-27)
+
+Ampliación implementada y cerrada por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Las verificaciones manuales que quedaron sin registrar se anotan en el estado de cada ticket.

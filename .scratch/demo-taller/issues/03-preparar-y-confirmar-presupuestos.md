@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 — Registrar y consultar vehículos.
 
-**Status:** implementation-complete; real Telegram budget flow verified
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Flujo para crear un presupuesto](../spec.md#flujo-para-crear-un-presupuesto), pasos 3–6; [Cálculo y precios](../spec.md#cálculo-y-precios); [Gestión web e historial](../spec.md#gestión-web-e-historial); [Criterios complementarios](../spec.md#criterios-complementarios).
 

@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** agregar la pestaña "Repuestos" para listar, buscar, crear, editar y eliminar repuestos del Catálogo de precios.
 
-**Status:** pendiente.
+**Status:** completado (implementado y verificado localmente en el ticket 07). La revisión del 2026-11-17 encontró correcciones en los tickets [11](11-reglas-repuestos-unificadas-web-bot.md) y [14](14-orden-alfabetico-repuestos.md).
 
 **Blocked by:** None (can start immediately).
 

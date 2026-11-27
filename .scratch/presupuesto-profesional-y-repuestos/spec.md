@@ -169,3 +169,23 @@ Aplica solo a los PDF **nuevos**, incluidas las versiones nuevas de presupuestos
 - [06 — Ficha del vehículo y exportación CSV](issues/06-ficha-y-exportacion.md)
 - [07 — Recorrido de aceptación y regresiones](issues/07-aceptacion-y-regresiones.md)
 - [08 — Despliegue en la notebook](issues/08-despliegue-notebook.md)
+
+### Correcciones de la revisión de código (2026-11-17)
+
+Orden de prioridad: primero lo que bloquea el uso o afecta datos.
+
+- [09 — El reemplazo confirmado de un dato opcional no se guarda](issues/09-reemplazo-dato-opcional-confirmado.md) (alta)
+- [10 — El borrador de la IA no se desbloquea al corregir datos opcionales](issues/10-borrador-ia-datos-opcionales-corregibles.md) (alta)
+- [11 — Reglas de nombre y precio de repuestos unificadas entre web y bot](issues/11-reglas-repuestos-unificadas-web-bot.md) (media)
+- [12 — `/vehiculo` no pide color al aceptar la sugerencia del cliente](issues/12-vehiculo-guiado-color-tras-sugerencia.md) (media)
+- [13 — Sugerencia de datos del cliente en lenguaje natural](issues/13-sugerencia-cliente-en-lenguaje-natural.md) (media)
+- [14 — Orden alfabético real del listado de Repuestos](issues/14-orden-alfabetico-repuestos.md) (baja)
+- [15 — Cambio de precio con repuesto no catalogado en el borrador](issues/15-cambio-de-precio-con-repuesto-no-catalogado.md) (baja, requiere decisión)
+- [16 — Pruebas faltantes de comportamientos de la especificación](issues/16-cobertura-de-pruebas-pendiente.md) (media)
+- [17 — Verificaciones pendientes (no son errores confirmados)](issues/17-verificaciones-pendientes.md) (media)
+
+Quedaron fuera de esta ronda, por ser mejoras opcionales: aplicar bloqueo contra escrituras pisadas en la edición web de repuestos, unificar constantes y validaciones repetidas (tope de importe, CUIT, largos máximos), corregir el glosario ("ítem" en la definición de Repuesto), un patrón de resguardo en `.gitignore` para la firma, dividir `runbot.py` y sacar "Pilar" de `pdf.py` hacia la identidad del taller.
+
+## Cierre (2026-11-27)
+
+Ampliación implementada y cerrada por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Las verificaciones manuales que quedaron sin registrar se anotan en el estado de cada ticket.

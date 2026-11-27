@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent — Requisito incumplido P2, verificado en navegador.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** a 320 px el documento mide 320 px pero el área de cliente 305 px, generando 15 px de desplazamiento horizontal. El contraste calculado fue 4,23:1 para texto blanco sobre naranja y 3,91:1 para naranja sobre fondo claro. Incumple spec web, alcance 14–15 y criterio 2; ticket web 01, criterios 3–4; ticket web 03, criterio 3.
 

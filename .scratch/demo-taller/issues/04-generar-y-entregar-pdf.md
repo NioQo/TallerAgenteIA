@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 — Preparar y confirmar presupuestos.
 
-**Status:** implementation-complete; real Telegram PDF delivery verified
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [PDF del presupuesto](../spec.md#pdf-del-presupuesto); [Flujo para crear un presupuesto](../spec.md#flujo-para-crear-un-presupuesto), pasos 6–7; [Recorrido principal](../spec.md#recorrido-principal), paso 3.
 

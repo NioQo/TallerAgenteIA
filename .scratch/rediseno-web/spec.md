@@ -43,3 +43,7 @@ Esta ampliación es independiente de la demo base en [Demo de presupuestos para 
 - [01 — Identidad visual y estructura compartida](issues/01-identidad-y-estructura.md)
 - [02 — Rediseñar acceso, listado e historial](issues/02-acceso-listado-historial.md)
 - [03 — Rediseñar resumen mensual y verificar responsive](issues/03-resumen-y-verificacion.md)
+
+## Cierre (2026-11-27)
+
+Ampliación implementada y cerrada por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Las verificaciones manuales que quedaron sin registrar se anotan en el estado de cada ticket.

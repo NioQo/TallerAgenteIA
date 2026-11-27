@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 — Enviar solo el mensaje actual a OpenAI; 04 — Seleccionar correctamente presupuestos para corregir; 05 — Aplicar correcciones parciales sin perder datos; 06 — Continuar el borrador por el flujo guiado; 07 — Completar el flujo de presupuesto por lenguaje natural.
 
-**Status:** ready-for-agent — Requisito incumplido P2.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** el asistente no ofrece una ruta natural por número de presupuesto pendiente; la ruta existente `/corregir` está bloqueada por la selección incorrecta. Incumple spec IA, criterio 10; ticket IA 03, criterios 2–6.
 

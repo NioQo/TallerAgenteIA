@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Validar el borrador completo antes de confirmar; 02 — Persistir ediciones y revocar confirmaciones descartadas; 03 — Enviar solo el mensaje actual a OpenAI; 05 — Aplicar correcciones parciales sin perder datos.
 
-**Status:** ready-for-agent — Requisito incumplido P1.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** el fallback vuelve a pedir datos desde cero, el alta de vehículo nuevo debe salir de la conversación y `/listo` bloquea trabajos sin repuestos. Incumple spec IA, criterios 2, 3, 5 y 8; ticket IA 02, criterio 1; ticket IA 04, criterios 4–5.
 

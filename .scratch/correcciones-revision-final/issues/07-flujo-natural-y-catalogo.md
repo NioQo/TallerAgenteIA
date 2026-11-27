@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Validar el borrador completo antes de confirmar; 02 — Persistir ediciones y revocar confirmaciones descartadas; 03 — Enviar solo el mensaje actual a OpenAI; 05 — Aplicar correcciones parciales sin perder datos; 06 — Continuar el borrador por el flujo guiado.
 
-**Status:** ready-for-agent — Requisito incumplido P2.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** la ruta IA muestra un borrador informativo y obliga a iniciar `/presupuesto` para confirmar; no presenta la sugerencia histórica del catálogo con aceptación explícita en esa ruta. Incumple spec IA, criterios 1, 4, 5, 9 y ticket IA 01, criterios 1, 5–7.
 

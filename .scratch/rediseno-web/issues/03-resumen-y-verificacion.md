@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** completar la presentación profesional del resumen mensual y revisar de punta a punta las cuatro pantallas y los flujos existentes.
 
-**Status:** spec-ready
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Implementado (commit 1c41782).
 
 **Blocked by:** 01 — Identidad visual y estructura compartida.
 

@@ -104,3 +104,7 @@ Los datos del taller que todavía no se conozcan serán ficticios para la demo. 
 - **Pendiente para declarar completo el recorrido principal:** aprobar el presupuesto desde la web, registrar el trabajo con importe final cobrado de ARS 75.000, verificar que el resumen mensual muestre ARS 75.000 sin sumar el presupuesto y comprobar persistencia tras reiniciar. No se probó el acceso con una cuenta Telegram no autorizada ni la descarga del PDF desde la web.
 - Los filtros del historial ya están implementados y cubiertos por pruebas automatizadas (ticket 09); esto no equivale a una verificación manual del recorrido completo.
 - **Pruebas automatizadas, 2026-11-12:** suite Django completa (48 pruebas) y `manage.py check` pasaron durante el rediseño web. Cubren los flujos funcionales, incluyendo filtros, decisión, cierre, descarga y resumen; no reemplazan el recorrido financiero manual pendiente.
+
+## Cierre (2026-11-27)
+
+Ampliación implementada y cerrada por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Las verificaciones manuales que quedaron sin registrar se anotan en el estado de cada ticket.

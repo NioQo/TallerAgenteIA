@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent — Corrección de error P2.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** la revisión produjo un `ValueError` de ReportLab con la descripción `Reparacion <b>`. La spec base exige esos datos en el PDF (sección PDF, líneas 45–53) y la aceptación complementaria 5–6.
 

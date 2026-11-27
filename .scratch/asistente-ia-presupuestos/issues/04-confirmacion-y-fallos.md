@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** asegurar que solo el resumen actual pueda confirmar y que la indisponibilidad de IA no descarte el trabajo ya ingresado.
 
-**Status:** spec-ready
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Especificación del asistente IA](../spec.md), reglas y criterios 8–11.
 

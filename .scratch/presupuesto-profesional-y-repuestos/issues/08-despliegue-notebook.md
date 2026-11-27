@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** llevar la ampliación a la instalación activa (notebook Linux), aplicar las migraciones, colocar la firma y verificar con el bot real y los datos reales.
 
-**Status:** desplegado y verificado con el bot y la web reales. Pendiente solo la firma real (aplazada por el usuario) y la limpieza de datos de prueba.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. La firma real no se configuró (los PDF usan la firma de reemplazo) y los datos de prueba siguen en la notebook.
 
 **Blocked by:** [07](07-aceptacion-y-regresiones.md).
 
@@ -50,5 +50,16 @@
 - Efecto en datos reales: el presupuesto de prueba P-000003, el vehículo TEST123 y los repuestos "filtro de aceite" y "rectificado de volante" en el catálogo; "Filtro de aceite de prueba" quedó en 12.000 (antes 10.000).
 
 **No verificado:** firma real (queda pendiente por decisión del usuario; los PDF usan la firma de reemplazo) y descarga web autenticada de los PDF anteriores.
+
+### 2026-11-17 — Despliegue de las correcciones (tickets 09 a 16 y 18)
+
+**Verificado realmente:**
+- Autorización explícita del usuario ("despliega a la notebook"). No se tocaron otros servicios.
+- Backup manual `taller-20261117-225944.zip.enc` y copia del código previo en `~/codigo-previo/codigo-20261117.tgz`.
+- Se copiaron con scp solo los 9 archivos que diferían; los 53 archivos de código coinciden por SHA-256 con el PC. No se copiaron `db.sqlite3`, `media/`, `.env` ni `.venv`.
+- `check`, `makemigrations --check` y `collectstatic` correctos; sin migraciones nuevas. La suite (234 pruebas) pasó en la notebook con base temporal.
+- `taller-web` y `taller-bot` reiniciados por el usuario a las 23:04: activos, sin `Conflict` ni errores en el log; login 200 en local y por Tailscale.
+
+**No verificado:** los flujos corregidos con el bot y la IA reales (reemplazo de color, sugerencia de datos del cliente, aviso de IA caída con `/repuesto`, cambio de precio de un repuesto no catalogado), duplicados en los datos reales y la firma real. Ver ticket [17](17-verificaciones-pendientes.md).
 
 **Verificado después (solo lectura en la notebook):** los 2 presupuestos reales conservan su archivo PDF y ambos comienzan con la cabecera `%PDF-`. Hay 2 vehículos y 2 repuestos en el catálogo (el más reciente es de prueba, del 2026-11-13). No se modificó ningún dato.

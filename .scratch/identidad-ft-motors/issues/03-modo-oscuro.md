@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** agregar un modo oscuro completo y un botón para alternar entre éste y el modo híbrido, con la preferencia recordada en el navegador.
 
-**Status:** done con verificación parcial — implementado en el repo (commit `ac0a9b6`); falta probar el reinicio real del navegador (ver [ticket 04](04-verificacion-y-regresiones.md)).
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. No se registró la prueba del reinicio real del navegador.
 
 **Blocked by:** [02 — Estilo FT MOTORS híbrido](02-estilo-ft-motors-hibrido.md).
 

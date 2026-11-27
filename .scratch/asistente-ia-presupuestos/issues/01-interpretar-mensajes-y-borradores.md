@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** permitir que el Operador describa un presupuesto en un mensaje libre y el bot extraiga datos estructurados, identifique los faltantes y guíe aclaraciones sin emitir decisiones económicas por cuenta propia.
 
-**Status:** spec-ready
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Especificación del asistente IA](../spec.md), alcance, reglas y criterios 1–6.
 

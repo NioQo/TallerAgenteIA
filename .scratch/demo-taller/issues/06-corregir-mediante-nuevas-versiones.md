@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 — Generar y entregar el PDF.
 
-**Status:** implementation-complete; real Telegram verification pending user credentials
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [PDF del presupuesto](../spec.md#pdf-del-presupuesto), conservación de versiones; [Criterios complementarios](../spec.md#criterios-complementarios); [Supuestos y datos pendientes](../spec.md#supuestos-y-datos-pendientes). Aclaración aprobada en la conversación de descomposición: solo se permiten nuevas versiones mientras el presupuesto esté pendiente.
 

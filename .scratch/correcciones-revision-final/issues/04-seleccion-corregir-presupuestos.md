@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent — Corrección de error P1.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. Hay commits que lo resuelven en el historial; no se revisaron uno por uno los criterios de aceptación.
 
 **Problema y requisito afectado:** La lista transmite el PK del presupuesto, pero la consulta interpreta el valor como número público. La revisión reprodujo el rechazo de un presupuesto pendiente válido. Incumple la spec base, criterio complementario 3; ticket base 06, criterio 1; spec IA, criterio 10 y ticket IA 03, criterios 2–3.
 

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Accesos y ejecución local.
 
-**Status:** implementation-complete; real Telegram vehicle registration and web lookup verified
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Flujo para crear un presupuesto](../spec.md#flujo-para-crear-un-presupuesto), pasos 1–2; [Gestión web e historial](../spec.md#gestión-web-e-historial); [Recorrido principal](../spec.md#recorrido-principal), pasos 1 y 8.
 

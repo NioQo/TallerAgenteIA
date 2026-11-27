@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — Validar el borrador completo antes de confirmar; 02 — Persistir ediciones y revocar confirmaciones descartadas; 04 — Seleccionar correctamente presupuestos para corregir; 09 — Escapar contenido del usuario en los PDF; 10 — Completar materiales y errores del cierre de trabajo; 12 — Validar límites del período mensual.
 
-**Status:** pending-verification — La spec ya identifica pasos reales pendientes; no se afirma que la integración falle.
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad. La verificación con el servicio real no se registró formalmente.
 
 **Problema y requisito afectado:** spec base, criterios de recorrido 1–8 y registro manual líneas 99–102; ticket base 01, acceso no autorizado pendiente; ticket base 04, descarga manual pendiente; ticket base 10, aprobación, cierre, resumen y reinicio pendientes. E1–E8 previos fueron simulados/locales.
 

@@ -1,0 +1,51 @@
+numero,fecha_presupuesto,tipo_cliente,tipo_reparacion,estado,mano_de_obra_ars,repuestos_ars,total_presupuestado_ars,fecha_cierre,cobrado_ars,desvio_ars,dias_hasta_cierre,dias_pendiente,pendiente_30_dias,aprobado_o_terminado,decision_tomada
+DEMO-001,2026-06-01,Particular,Frenos,Trabajo terminado,88350.00,181070.00,269420.00,2026-06-03,269420.00,0.00,2,,0,1,1
+DEMO-002,2026-06-05,Municipalidad,Frenos,Trabajo terminado,100700.00,202010.00,302710.00,2026-06-14,302710.00,0.00,9,,0,1,1
+DEMO-003,2026-06-09,Particular,Distribución,Trabajo terminado,166600.00,267230.00,433830.00,2026-06-12,425153.40,-8676.60,3,,0,1,1
+DEMO-004,2026-06-13,Particular,Suspensión,Trabajo terminado,141440.00,299680.00,441120.00,2026-06-16,480820.80,39700.80,3,,0,1,1
+DEMO-005,2026-06-17,Particular,Embrague,Rechazado,231000.00,456800.00,687800.00,,,,,,0,0,1
+DEMO-006,2026-06-21,Particular,Embrague,Aprobado,222200.00,432670.00,654870.00,,,,,,0,1,1
+DEMO-007,2026-06-25,Particular,Suspensión,Rechazado,137360.00,287350.00,424710.00,,,,,,0,0,1
+DEMO-008,2026-07-01,Particular,Frenos,Trabajo terminado,91200.00,186030.00,277230.00,2026-07-03,268913.10,-8316.90,2,,0,1,1
+DEMO-009,2026-07-04,Municipalidad,Frenos,Aprobado,101650.00,206580.00,308230.00,,,,,,0,1,1
+DEMO-010,2026-07-08,Municipalidad,Distribución,Trabajo terminado,188700.00,297740.00,486440.00,2026-07-16,515626.40,29186.40,8,,0,1,1
+DEMO-011,2026-07-12,Particular,Suspensión,Trabajo terminado,153680.00,329470.00,483150.00,2026-07-15,570117.00,86967.00,3,,0,1,1
+DEMO-012,2026-07-16,Particular,Embrague,Rechazado,246400.00,489250.00,735650.00,,,,,,0,0,1
+DEMO-013,2026-07-19,Particular,Embrague,Pendiente,220000.00,452820.00,672820.00,,,,,122,1,0,0
+DEMO-014,2026-07-23,Municipalidad,Suspensión,Trabajo terminado,153680.00,319500.00,473180.00,2026-08-08,544157.00,70977.00,16,,0,1,1
+DEMO-015,2026-07-27,Particular,Distribución,Aprobado,187000.00,286130.00,473130.00,,,,,,0,1,1
+DEMO-016,2026-08-01,Particular,Frenos,Trabajo terminado,93100.00,187800.00,280900.00,2026-08-03,272473.00,-8427.00,2,,0,1,1
+DEMO-017,2026-08-04,Municipalidad,Frenos,Trabajo terminado,113050.00,240010.00,353060.00,2026-08-15,353060.00,0.00,11,,0,1,1
+DEMO-018,2026-08-08,Particular,Distribución,Aprobado,168300.00,262740.00,431040.00,,,,,,0,1,1
+DEMO-019,2026-08-12,Particular,Suspensión,Trabajo terminado,136000.00,292540.00,428540.00,2026-08-17,505677.20,77137.20,5,,0,1,1
+DEMO-020,2026-08-16,Particular,Embrague,Rechazado,211200.00,430800.00,642000.00,,,,,,0,0,1
+DEMO-021,2026-08-19,Municipalidad,Embrague,Pendiente,259600.00,532050.00,791650.00,,,,,91,1,0,0
+DEMO-022,2026-08-23,Particular,Suspensión,Aprobado,150960.00,314340.00,465300.00,,,,,,0,1,1
+DEMO-023,2026-08-27,Particular,Distribución,Trabajo terminado,190400.00,297450.00,487850.00,2026-09-02,478093.00,-9757.00,6,,0,1,1
+DEMO-024,2026-09-01,Municipalidad,Frenos,Trabajo terminado,117800.00,241030.00,358830.00,2026-09-09,348065.10,-10764.90,8,,0,1,1
+DEMO-025,2026-09-04,Particular,Frenos,Aprobado,94050.00,201480.00,295530.00,,,,,,0,1,1
+DEMO-026,2026-09-07,Municipalidad,Distribución,Trabajo terminado,212500.00,332160.00,544660.00,2026-09-16,577339.60,32679.60,9,,0,1,1
+DEMO-027,2026-09-10,Municipalidad,Suspensión,Aprobado,163200.00,342000.00,505200.00,,,,,,0,1,1
+DEMO-028,2026-09-13,Particular,Embrague,Rechazado,250800.00,500880.00,751680.00,,,,,,0,0,1
+DEMO-029,2026-09-17,Municipalidad,Embrague,Pendiente,272800.00,567150.00,839950.00,,,,,62,1,0,0
+DEMO-030,2026-09-20,Municipalidad,Suspensión,Pendiente,156400.00,332490.00,488890.00,,,,,59,1,0,0
+DEMO-031,2026-09-23,Particular,Distribución,Pendiente,200600.00,313230.00,513830.00,,,,,56,1,0,0
+DEMO-032,2026-09-26,Particular,Frenos,Trabajo terminado,112100.00,236680.00,348780.00,2026-10-01,338316.60,-10463.40,5,,0,1,1
+DEMO-033,2026-10-01,Particular,Frenos,Trabajo terminado,97850.00,202830.00,300680.00,2026-10-06,300680.00,0.00,5,,0,1,1
+DEMO-034,2026-10-04,Municipalidad,Frenos,Aprobado,109250.00,224870.00,334120.00,,,,,,0,1,1
+DEMO-035,2026-10-07,Municipalidad,Distribución,Aprobado,209100.00,324800.00,533900.00,,,,,,0,1,1
+DEMO-036,2026-10-11,Particular,Suspensión,Trabajo terminado,146880.00,309650.00,456530.00,2026-10-13,497617.70,41087.70,2,,0,1,1
+DEMO-037,2026-10-14,Particular,Embrague,Rechazado,248600.00,506680.00,755280.00,,,,,,0,0,1
+DEMO-038,2026-10-17,Municipalidad,Embrague,Pendiente,266200.00,548760.00,814960.00,,,,,32,1,0,0
+DEMO-039,2026-10-21,Municipalidad,Suspensión,Pendiente,180880.00,378100.00,558980.00,,,,,28,0,0,0
+DEMO-040,2026-10-24,Municipalidad,Distribución,Pendiente,195500.00,306410.00,501910.00,,,,,25,0,0,0
+DEMO-041,2026-10-27,Particular,Frenos,Pendiente,110200.00,227920.00,338120.00,,,,,22,0,0,0
+DEMO-042,2026-11-01,Particular,Frenos,Trabajo terminado,109250.00,234060.00,343310.00,2026-11-05,343310.00,0.00,4,,0,1,1
+DEMO-043,2026-11-02,Particular,Frenos,Pendiente,105450.00,219080.00,324530.00,,,,,16,0,0,0
+DEMO-044,2026-11-04,Particular,Distribución,Aprobado,188700.00,292730.00,481430.00,,,,,,0,1,1
+DEMO-045,2026-11-06,Particular,Suspensión,Pendiente,167280.00,356930.00,524210.00,,,,,12,0,0,0
+DEMO-046,2026-11-08,Particular,Embrague,Rechazado,275000.00,553160.00,828160.00,,,,,,0,0,1
+DEMO-047,2026-11-10,Municipalidad,Embrague,Pendiente,297000.00,625360.00,922360.00,,,,,8,0,0,0
+DEMO-048,2026-11-12,Municipalidad,Suspensión,Pendiente,183600.00,388030.00,571630.00,,,,,6,0,0,0
+DEMO-049,2026-11-14,Municipalidad,Distribución,Pendiente,221000.00,340570.00,561570.00,,,,,4,0,0,0
+DEMO-050,2026-11-16,Particular,Embrague,Pendiente,270600.00,538320.00,808920.00,,,,,2,0,0,0

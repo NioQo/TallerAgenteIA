@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** habilitar correcciones por lenguaje natural de un borrador o de la versión vigente de un presupuesto pendiente, preservando todas las versiones confirmadas y permitiendo que la vigente continúe el ciclo administrativo.
 
-**Status:** spec-ready
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Especificación del asistente IA](../spec.md), reglas y criterios 6, 10 y 11; [ticket base 06](../../demo-taller/issues/06-corregir-mediante-nuevas-versiones.md); [ticket base 07](../../demo-taller/issues/07-aprobar-o-rechazar-presupuestos.md); [ticket base 08](../../demo-taller/issues/08-registrar-trabajo-terminado.md).
 

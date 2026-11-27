@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 — Preparar y confirmar presupuestos.
 
-**Status:** implementation-complete; automated tests cover combined filters, validation, clearing, and empty results
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Gestión web e historial](../spec.md#gestión-web-e-historial); [Criterios complementarios](../spec.md#criterios-complementarios), filtros por fecha, patente y tipo de cliente.
 

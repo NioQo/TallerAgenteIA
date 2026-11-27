@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 — Preparar y confirmar presupuestos.
 
-**Status:** implementation-complete; real Telegram verification pending user credentials
+**Status:** cerrado (2026-11-27) por decisión del usuario, tras mostrar el software al cliente, que dio su conformidad.
 
 **Referencia:** [Flujo para crear un presupuesto](../spec.md#flujo-para-crear-un-presupuesto), paso 4; [Cálculo y precios](../spec.md#cálculo-y-precios); [Criterios complementarios](../spec.md#criterios-complementarios), sugerencias y conservación de precios.
 

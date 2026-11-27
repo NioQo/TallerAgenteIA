@@ -2,7 +2,7 @@
 
 **Objetivo / Qué construir:** agregar color del vehículo y dirección y CUIT del cliente como datos opcionales del vehículo. Sugerirlos cuando el cliente ya existe y completarlos en vehículos registrados al confirmar un presupuesto.
 
-**Status:** pendiente.
+**Status:** completado (implementado y verificado localmente en el ticket 07). La revisión del 2026-11-17 encontró correcciones en los tickets [09](09-reemplazo-dato-opcional-confirmado.md), [10](10-borrador-ia-datos-opcionales-corregibles.md), [12](12-vehiculo-guiado-color-tras-sugerencia.md) y [13](13-sugerencia-cliente-en-lenguaje-natural.md).
 
 **Blocked by:** None (can start immediately).
 
