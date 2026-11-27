@@ -24,7 +24,7 @@
       {% if filters_active %}<a href="{% url 'dashboard' %}">Limpiar filtros</a>{% endif %}
     </form>
     </section>
-    <p class="export-action"><a class="button button-secondary" role="button" href="{% url 'export_data' %}">Exportar datos (CSV)</a></p>
+    <p class="export-action"><a class="button button-secondary" href="{% url 'business_indicators' %}">Ver cómo va el taller</a> <a class="button button-secondary" role="button" href="{% url 'export_data' %}">Exportar datos (CSV)</a></p>
     {% for error in filter_errors %}<p role="alert">{{ error }}</p>{% endfor %}
     {% if not filter_errors and filters_active and not budgets and not vehicles %}<p>No se encontraron vehículos ni presupuestos con esos filtros.</p>{% endif %}
     <section class="results-section" aria-labelledby="budgets-list-heading"><h2 id="budgets-list-heading">Presupuestos encontrados</h2>

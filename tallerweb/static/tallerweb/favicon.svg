@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>FT MOTORS</title>
+  <rect width="64" height="64" rx="12" fill="#0b0b0c"/>
+  <g fill="#fff" transform="translate(5 0) skewX(-8)">
+    <path d="M12 16h21v7H20v7h11v7H20v11h-8z"/>
+    <path d="M36 16h22v7h-7v25h-8V23h-7z"/>
+  </g>
+  <path d="M12 53h40" stroke="#c8102e" stroke-width="5"/>
+</svg>

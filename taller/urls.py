@@ -2,8 +2,9 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from tallerweb.views import (budget_pdf_download, complete_work, dashboard, decide_budget, export_data,
-                             monthly_summary, part_create, part_delete, part_edit, part_list, vehicle_detail)
+from tallerweb.views import (budget_pdf_download, business_indicators, complete_work, dashboard, decide_budget,
+                             export_data, monthly_summary, part_create, part_delete, part_edit, part_list,
+                             vehicle_detail)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -12,6 +13,7 @@ urlpatterns = [
     path("", dashboard, name="dashboard"),
     path("exportar-datos/", export_data, name="export_data"),
     path("resumen-mensual/", monthly_summary, name="monthly_summary"),
+    path("indicadores/", business_indicators, name="business_indicators"),
     path("repuestos/", part_list, name="part_list"),
     path("repuestos/nuevo/", part_create, name="part_create"),
     path("repuestos/<int:pk>/editar/", part_edit, name="part_edit"),

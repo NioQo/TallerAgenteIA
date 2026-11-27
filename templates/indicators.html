@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load l10n %}
+{% block title %}Indicadores{% endblock %}
+{% block content %}
+<div class="indicators-sheet">
+  <header class="summary-heading">
+    <p class="eyebrow">Gestión del taller</p>
+    <h1 class="page-title">Cómo va el taller</h1>
+    <p class="page-intro">Cobros, presupuestos y trabajos del período elegido, calculados con los datos registrados en el sistema.</p>
+  </header>
+
+  <div class="indicators-filter" role="search" aria-label="Período">
+    <form class="indicators-filter-form" method="get" action="{% url 'business_indicators' %}">
+      <label for="period-preset">Período
+        <select id="period-preset" name="periodo">
+          {% for value, label in presets %}<option value="{{ value }}" {% if period.preset == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label for="period-from">o desde <input id="period-from" type="date" name="desde" value="{{ custom_from }}"></label>
+      <label for="period-to">hasta <input id="period-to" type="date" name="hasta" value="{{ custom_to }}"></label>
+      <button type="submit">Ver período</button>
+    </form>
+    {% if custom_from or custom_to %}<p class="indicators-hint"><a href="{% url 'business_indicators' %}">Quitar fechas exactas</a> para volver a usar los períodos predefinidos.</p>{% endif %}
+  </div>
+  {% for error in period_errors %}<p role="alert">{{ error }} Se muestran los últimos 6 meses.</p>{% endfor %}
+  <p class="summary-period">Período mostrado: <strong>{{ period.label }}</strong></p>
+
+  <div class="indicators-cards" aria-label="Resumen del período">
+    <section class="summary-card summary-card-total" aria-labelledby="kpi-collected">
+      <p id="kpi-collected" class="summary-label">Total cobrado</p>
+      <p class="summary-value"><span class="summary-currency">ARS</span> {{ data.collected_number }}</p>
+      <p class="kpi-note">En trabajos terminados del período.</p>
+    </section>
+    <section class="summary-card" aria-labelledby="kpi-works">
+      <p id="kpi-works" class="summary-label">Trabajos terminados</p>
+      <p class="summary-value">{{ data.works_count }}</p>
+      <p class="kpi-note">Cerrados en el período.</p>
+    </section>
+    <section class="summary-card" aria-labelledby="kpi-issued">
+      <p id="kpi-issued" class="summary-label">Presupuestos emitidos</p>
+      <p class="summary-value">{{ data.issued }}</p>
+      <p class="kpi-note">{{ data.pending }} todavía sin respuesta.</p>
+    </section>
+    <section class="summary-card" aria-labelledby="kpi-approved">
+      <p id="kpi-approved" class="summary-label">Presupuestos aprobados</p>
+      <p class="summary-value">{{ data.approved }}</p>
+      <p class="kpi-note">{% if data.approval_rate is not None %}{{ data.approval_rate }} % de los {{ data.decided }} que ya tuvieron respuesta.{% else %}Todavía no hay presupuestos con respuesta.{% endif %}</p>
+    </section>
+  </div>
+
+  <section class="indicators-section" aria-labelledby="money-heading">
+    <h2 id="money-heading" class="indicators-centered">¿Cuánto cobramos?</h2>
+    <div class="indicators-pair">
+      <article class="chart-card" aria-labelledby="chart-month-title">
+        <h3 id="chart-month-title">Cobrado por mes</h3>
+        {% if data.has_collections %}
+          <ol class="col-chart">
+            {% for row in data.collected_by_month %}
+              <li class="col{% if row.partial %} col-partial{% endif %}" title="{{ row.title }}: {{ row.display }}">
+                <span class="col-value">{{ row.display }}</span>
+                <span class="col-track"><span class="col-bar col-bar-money" style="height: {{ row.percent|unlocalize }}%"></span></span>
+                <span class="col-label">{{ row.label }}{% if row.partial %}<small>en curso</small>{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ol>
+          {% if data.months_trimmed %}<p class="chart-note">Se muestran los últimos 12 meses del período.</p>{% endif %}
+        {% else %}<p class="empty-state">Sin cobros registrados en este período.</p>{% endif %}
+      </article>
+      <article class="chart-card" aria-labelledby="chart-week-title">
+        <h3 id="chart-week-title">Cobrado por semana</h3>
+        {% if data.has_collections %}
+          <ol class="col-chart">
+            {% for row in data.collected_by_week %}
+              <li class="col{% if row.partial %} col-partial{% endif %}" title="{{ row.title }}: {{ row.display }}">
+                <span class="col-value">{{ row.display }}</span>
+                <span class="col-track"><span class="col-bar col-bar-money" style="height: {{ row.percent|unlocalize }}%"></span></span>
+                <span class="col-label">{{ row.label }}{% if row.partial %}<small>en curso</small>{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ol>
+          <p class="chart-note">Cada barra es una semana de lunes a domingo; la fecha indica el lunes. Últimas {{ data.collected_by_week|length }} semanas del período.</p>
+        {% else %}<p class="empty-state">Sin cobros registrados en este período.</p>{% endif %}
+      </article>
+    </div>
+  </section>
+
+  <section class="indicators-section" aria-labelledby="budgets-heading">
+    <h2 id="budgets-heading">¿Cuántos presupuestos hacemos y cuántos se aprueban?</h2>
+    <div class="indicators-pair indicators-pair-wide">
+      <article class="chart-card" aria-labelledby="chart-budgets-title">
+        <h3 id="chart-budgets-title">Emitidos y aprobados por mes</h3>
+        {% if data.issued %}
+          <p class="chart-legend"><span class="legend-swatch legend-issued" aria-hidden="true"></span> Emitidos <span class="legend-swatch legend-approved" aria-hidden="true"></span> Aprobados</p>
+          <ol class="col-chart">
+            {% for row in data.budgets_by_month %}
+              <li class="col{% if row.partial %} col-partial{% endif %}" title="{{ row.title }}: {{ row.issued }} emitidos, {{ row.approved }} aprobados">
+                <span class="col-value">{{ row.issued }} / {{ row.approved }}</span>
+                <span class="col-track col-track-pair">
+                  <span class="col-bar col-bar-issued" style="height: {{ row.issued_percent|unlocalize }}%"></span>
+                  <span class="col-bar col-bar-approved" style="height: {{ row.approved_percent|unlocalize }}%"></span>
+                </span>
+                <span class="col-label">{{ row.label }}{% if row.partial %}<small>en curso</small>{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        {% else %}<p class="empty-state">Sin presupuestos emitidos en este período.</p>{% endif %}
+      </article>
+      <article class="chart-card" aria-labelledby="customers-title">
+        <h3 id="customers-title">Municipalidad y particulares</h3>
+        <div class="table-scroll">
+          <table class="indicators-table">
+            <thead><tr><th scope="col">Cliente</th>{% for long, short in table_headers %}<th scope="col"><span class="label-long">{{ long }}</span><span class="label-short" aria-hidden="true">{{ short }}</span></th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for row in data.customers %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.issued }}</td><td>{{ row.approved }}</td><td>{{ row.pending }}</td><td>{{ row.rejected }}</td></tr>{% endfor %}
+            </tbody>
+            <tfoot><tr><th scope="row">Total</th><td>{{ data.issued }}</td><td>{{ data.approved }}</td><td>{{ data.pending }}</td><td>{{ data.rejected }}</td></tr></tfoot>
+          </table>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="indicators-section" aria-labelledby="activity-heading">
+    <h2 id="activity-heading">¿Qué autos atendimos y qué repuestos usamos?</h2>
+    <div class="indicators-pair">
+      <article class="chart-card" aria-labelledby="models-title">
+        <h3 id="models-title">Modelos que más vinieron</h3>
+        {% if data.top_models %}
+          <ol class="rank-list">
+            {% for row in data.top_models %}<li><span class="rank-label">{{ row.label }}</span><span class="rank-track"><span class="rank-bar" style="width: {{ row.percent|unlocalize }}%"></span></span><span class="rank-value">{{ row.display }}</span></li>{% endfor %}
+          </ol>
+        {% else %}<p class="empty-state">Sin presupuestos emitidos en este período.</p>{% endif %}
+      </article>
+      <article class="chart-card" aria-labelledby="parts-title">
+        <h3 id="parts-title">Repuestos más usados</h3>
+        {% if data.top_parts %}
+          <ol class="rank-list">
+            {% for row in data.top_parts %}<li><span class="rank-label">{{ row.label }}</span><span class="rank-track"><span class="rank-bar rank-bar-parts" style="width: {{ row.percent|unlocalize }}%"></span></span><span class="rank-value">{{ row.display }}</span></li>{% endfor %}
+          </ol>
+        {% else %}<p class="empty-state">Sin repuestos registrados en trabajos terminados de este período.</p>{% endif %}
+      </article>
+    </div>
+  </section>
+</div>
+{% endblock %}

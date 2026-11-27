@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0b0c">
   <title>{% block title %}{{ workshop.name }}{% endblock %} | {{ workshop.name }}</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="{% static 'tallerweb/favicon.svg' %}">
   <script>
     (function () {
       var theme = null;
@@ -37,6 +38,7 @@
         {% if request.user.is_authenticated %}
           <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>Vehículos</a>
           <a href="{% url 'part_list' %}" {% if request.resolver_match.url_name == 'part_list' or request.resolver_match.url_name == 'part_create' or request.resolver_match.url_name == 'part_edit' or request.resolver_match.url_name == 'part_delete' %}aria-current="page"{% endif %}>Repuestos</a>
+          <a href="{% url 'business_indicators' %}" {% if request.resolver_match.url_name == 'business_indicators' %}aria-current="page"{% endif %}>Indicadores</a>
           <a href="{% url 'monthly_summary' %}" {% if request.resolver_match.url_name == 'monthly_summary' %}aria-current="page"{% endif %}>Resumen mensual</a>
           <form method="post" action="{% url 'logout' %}" class="nav-logout">{% csrf_token %}<button class="nav-link" type="submit">Cerrar sesión</button></form>
         {% else %}

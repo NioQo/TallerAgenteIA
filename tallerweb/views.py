@@ -8,7 +8,7 @@ from django.views.decorators.http import require_safe
 from decimal import Decimal, InvalidOperation
 
 from tallerweb.export import build_export_zip, export_filename
-from tallerweb import part_ops
+from tallerweb import indicators, part_ops
 from tallerweb.models import Budget, CompletedWork, PartCatalog, Vehicle, WorkItem
 from datetime import date
 
@@ -98,6 +98,20 @@ def monthly_summary(request):
         "months": [(f"{number:02d}", name) for number, name in enumerate(
             ("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto",
              "Septiembre", "Octubre", "Noviembre", "Diciembre"), 1)],
+    })
+
+
+@login_required
+@require_safe
+def business_indicators(request):
+    today = timezone.localdate()
+    period, errors = indicators.parse_period(request.GET, today)
+    return render(request, "indicators.html", {
+        "period": period, "period_errors": errors, "presets": indicators.PRESETS,
+        "custom_from": request.GET.get("desde", "").strip(), "custom_to": request.GET.get("hasta", "").strip(),
+        "data": indicators.build_indicators(period, today),
+        "table_headers": (("Emitidos", "Emit."), ("Aprobados", "Aprob."), ("Sin respuesta", "Sin resp."),
+                          ("Rechazados", "Rech.")),
     })
 
 

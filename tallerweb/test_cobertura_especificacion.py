@@ -7,7 +7,6 @@ import copy
 from decimal import Decimal
 from io import BytesIO
 from tempfile import TemporaryDirectory
-from unittest import expectedFailure
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
@@ -348,7 +347,6 @@ class AIDownOnPartsMessageTests(BotTestCase):
         self.assertNotIn("part_op", context.user_data)
         self.assertEqual(PartCatalog.objects.count(), 1)
 
-    @expectedFailure  # Ticket 18: the reply does not mention /repuesto.
     def test_the_reply_points_to_repuesto_to_continue_without_ai(self):
         context = make_context(ai_budget={"items": [], "uncertainties": []})
         update, _ = self.fail_with("poné el kit de embrague en 1450000", context)

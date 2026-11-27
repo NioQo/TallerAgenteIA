@@ -1258,7 +1258,8 @@ async def collect_ai_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) 
     except Exception:
         await message.reply_text(
             "No pude interpretar el mensaje con IA. El borrador sigue intacto; puedes responder de nuevo "
-            "o enviar /presupuesto para continuar manualmente con este borrador."
+            "o enviar /presupuesto para continuar manualmente con este borrador. "
+            "Para consultar, crear o cambiar el precio de un repuesto sin IA, usa /repuesto."
         )
         return
     candidate, intent = split_intent(candidate)
