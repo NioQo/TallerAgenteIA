@@ -44,6 +44,12 @@
         {% endif %}
         <p class="field-help" id="vehicle-{{ input.field }}-note">{% if input.changed %}{% if input.before %}⚠ Cambiaste un dato registrado (antes: {{ input.before }}){% else %}Se agregará al vehículo{% endif %}{% endif %}</p>
         {% if input.error %}<p class="field-error" id="vehicle-{{ input.field }}-error" role="alert">{{ input.error }}</p>{% endif %}
+        {% if input.field == "plate" and form.merge_target %}
+          {% with other=form.merge_target %}
+            <p class="field-help">Es de {{ other.plate }} ({{ other.make }}, {{ other.model }}, {{ other.customer_name }}). Si es el mismo auto registrado dos veces, puedes unificarlos.</p>
+            <p><a class="button button-secondary" href="{% url 'vehicle_merge' vehicle.pk other.pk %}">Unificar con {{ other.plate }}</a></p>
+          {% endwith %}
+        {% endif %}
       {% endfor %}
       <div class="form-actions">
         <button type="submit" name="accion" value="revisar">Revisar cambios</button>

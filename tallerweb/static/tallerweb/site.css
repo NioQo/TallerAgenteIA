@@ -121,6 +121,9 @@ article + article { margin-top: 1rem; }
 .vehicle-facts { padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 6px; background: white; }
 .vehicle-facts dl { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); gap: .2rem .8rem; }
 .vehicle-facts dd { min-width: 0; overflow-wrap: anywhere; }
+.merge-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.merge-grid h2 { margin-top: 0; font-size: 1.1rem; }
+.merge-grid .vehicle-facts dl { grid-template-columns: max-content minmax(0, 1fr); }
 .history-section { margin-top: 2rem; }
 .budget-card { margin-block: .85rem; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid var(--line); border-left: 6px solid var(--graphite); border-radius: 6px; background: white; box-shadow: 0 4px 14px rgb(11 11 12 / 8%); }
 .budget-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-bottom: .9rem; border-bottom: 1px solid var(--line); }

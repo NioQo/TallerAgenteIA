@@ -93,10 +93,12 @@ async def resolve_ai_vehicle(message, context, draft, flow="ai"):
         try:
             vehicle = await get_budget_vehicle(draft["confirmed_vehicle_id"])
         except Vehicle.DoesNotExist:
-            await message.reply_text("El vehículo elegido ya no está registrado. Indica de nuevo qué patente quieres usar.")
-            return None, True
-        draft["plate"] = vehicle.plate
-        return vehicle, False
+            # Unified into another vehicle: its plate now leads there, after asking.
+            draft.pop("confirmed_vehicle_id")
+            vehicle = None
+        if vehicle:
+            draft["plate"] = vehicle.plate
+            return vehicle, False
     if not draft.get("plate"):
         return None, False
     match = await resolve_plate(draft["plate"])

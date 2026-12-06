@@ -235,7 +235,11 @@ def _resolve_vehicle(data):
     """Return the registered vehicle, registering it from vehicle_data if needed."""
     vehicle = data.get("vehicle")
     if vehicle is not None:
-        return Vehicle.objects.get(pk=vehicle.pk)
+        registered = Vehicle.objects.filter(pk=vehicle.pk).first()
+        if registered is None:
+            # Unified into another vehicle meanwhile: the operator must choose again (Q31).
+            raise vehicles.PlateConflict(f"El vehículo {vehicle.plate} se unificó con otro y ya no está registrado.")
+        return registered
     vehicle_data = data.get("vehicle_data")
     if not vehicle_data:
         raise ValueError("Faltan los datos obligatorios del vehículo.")

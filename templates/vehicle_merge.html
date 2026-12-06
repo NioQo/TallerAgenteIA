@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Unificar vehículos · {{ wrong.vehicle.plate }} y {{ correct.vehicle.plate }}{% endblock %}
+{% block content %}
+  <header class="vehicle-heading">
+    <p class="eyebrow"><a href="{% url 'vehicle_edit' wrong.vehicle.pk %}">← Volver a editar {{ wrong.vehicle.plate }}</a></p>
+    <h1 class="page-title">Unificar vehículos</h1>
+    <p class="page-intro">Úsalo solo si {{ wrong.vehicle.plate }} y {{ correct.vehicle.plate }} son el mismo auto registrado dos veces. Todavía no se cambió nada.</p>
+  </header>
+  {% if notice %}<p class="field-error" role="alert">{{ notice }}</p>{% endif %}
+  <div class="merge-grid">
+    <section class="vehicle-facts" aria-labelledby="merge-wrong">
+      <h2 id="merge-wrong">Se elimina: {{ wrong.vehicle.plate }}</h2>
+      {% include "vehicle_merge_facts.html" with summary=wrong %}
+    </section>
+    <section class="vehicle-facts" aria-labelledby="merge-correct">
+      <h2 id="merge-correct">Se conserva: {{ correct.vehicle.plate }}</h2>
+      {% include "vehicle_merge_facts.html" with summary=correct %}
+    </section>
+  </div>
+  <section aria-labelledby="merge-effects">
+    <h2 id="merge-effects">Qué va a pasar</h2>
+    <ul class="parts-list">
+      <li>{{ correct.vehicle.plate }} conserva sus datos del vehículo y del cliente. Los datos de {{ wrong.vehicle.plate }} y los demás cambios que escribiste al editarlo no se copian; si hace falta, ajústalos después con "Editar vehículo".</li>
+      <li>Pasan a {{ correct.vehicle.plate }} {{ wrong.budgets }} presupuesto{{ wrong.budgets|pluralize }} (con todas sus versiones) y {{ wrong.works }} trabajo{{ wrong.works|pluralize }} terminado{{ wrong.works|pluralize }} de {{ wrong.vehicle.plate }}.</li>
+      <li>{{ wrong.vehicle.plate }}{% for plate in wrong.previous_plates %}, {{ plate }}{% endfor %} {% if wrong.previous_plates %}quedan{% else %}queda{% endif %} como patente{{ wrong.previous_plates|yesno:"s," }} anterior{{ wrong.previous_plates|yesno:"es," }} de {{ correct.vehicle.plate }}: buscarla{{ wrong.previous_plates|yesno:"s," }} lleva a {{ correct.vehicle.plate }}.</li>
+      <li>El registro {{ wrong.vehicle.plate }} se elimina. La unificación no se puede deshacer.</li>
+      <li>Los números, totales, importes cobrados y PDF ya emitidos no cambian.</li>
+    </ul>
+  </section>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="revision" value="{{ revision }}">
+    <div class="form-actions">
+      <button type="submit" name="accion" value="unificar">Confirmar y unificar</button>
+      <a class="button button-secondary" href="{% url 'vehicle_detail' wrong.vehicle.pk %}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

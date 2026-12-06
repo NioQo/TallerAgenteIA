@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from django.db import connection, transaction
 from django.db.models import F, Q, Subquery
 
-from tallerweb.models import PreviousPlate, Vehicle, normalize_plate
+from tallerweb.models import Budget, PreviousPlate, Vehicle, normalize_plate
 
 VEHICLE_FIELDS = (
     ("plate", "Patente", True),
@@ -155,6 +155,20 @@ def update_vehicle(vehicle, updates):
         setattr(vehicle, field, value)
     if updates:
         vehicle.save(update_fields=updates.keys())
+
+
+def merge_vehicles(wrong, correct):
+    """Unify a vehicle registered twice; call inside the transaction that locked both.
+
+    The correct record keeps its data and receives the wrong one's budgets (every
+    version, and with them their completed work) and plates; the wrong one is deleted.
+    """
+    Budget.objects.filter(vehicle=wrong).update(vehicle=correct)
+    PreviousPlate.objects.filter(vehicle=wrong).update(vehicle=correct)
+    plate = wrong.normalized_plate
+    wrong.delete()
+    if plate:
+        PreviousPlate.objects.create(vehicle=correct, normalized_plate=plate)
 
 
 @transaction.atomic

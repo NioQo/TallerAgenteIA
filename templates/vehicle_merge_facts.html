@@ -1,0 +1,6 @@
+<dl>
+  {% for fact in summary.facts %}<dt>{{ fact.label }}</dt><dd>{{ fact.value|default:"—" }}</dd>{% endfor %}
+  <dt>Patentes anteriores</dt><dd>{{ summary.previous_plates|join:", "|default:"—" }}</dd>
+  <dt>Presupuestos</dt><dd>{{ summary.budgets }} (con todas sus versiones)</dd>
+  <dt>Trabajos terminados</dt><dd>{{ summary.works }}</dd>
+</dl>
