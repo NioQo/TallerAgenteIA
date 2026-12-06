@@ -1,8 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 
-from tallerweb.views import (budget_pdf_download, business_indicators, complete_work, dashboard, decide_budget,
+from tallerweb.budget_section import budget_pdf_download, budget_section, return_to_pending
+from tallerweb.views import (business_indicators, complete_work, dashboard, decide_budget,
                              export_data, monthly_summary, part_create, part_delete, part_edit, part_list,
                              vehicle_detail)
 
@@ -19,6 +21,14 @@ urlpatterns = [
     path("repuestos/<int:pk>/editar/", part_edit, name="part_edit"),
     path("repuestos/<int:pk>/eliminar/", part_delete, name="part_delete"),
     path("vehiculos/<int:pk>/", vehicle_detail, name="vehicle_detail"),
+    path("presupuestos/", budget_section, name="budget_section"),
+    path("presupuestos/<int:pk>/aprobar-o-rechazar/", decide_budget,
+         {"from_section": True}, name="section_decide_budget"),
+    path("presupuestos/<int:pk>/registrar-cierre/", complete_work,
+         {"from_section": True}, name="section_complete_work"),
+    path("presupuestos/<int:pk>/volver-a-pendiente/", return_to_pending, name="return_to_pending"),
+    path("presupuestos/<int:pk>/vista-previa/", xframe_options_sameorigin(budget_pdf_download),
+         {"inline": True}, name="budget_preview"),
     path("presupuestos/<int:pk>/decision/", decide_budget, name="decide_budget"),
     path("presupuestos/<int:pk>/cerrar-trabajo/", complete_work, name="complete_work"),
     path("presupuestos/<int:pk>/pdf/", budget_pdf_download, name="budget_pdf_download"),

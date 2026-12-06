@@ -1,0 +1,17 @@
+<div class="section-budget-actions">
+  {% if not budget.is_historical %}
+    {% if budget.status == "pendiente" %}
+      <form method="post" action="{% url 'section_decide_budget' budget.pk %}{% querystring filters vista=view %}" aria-label="Decidir sobre {{ budget.number }}">
+        {% csrf_token %}
+        <button class="budget-control" type="submit" name="decision" value="aprobado">Aprobar</button>
+        <button class="budget-control" type="submit" name="decision" value="rechazado">Rechazar</button>
+      </form>
+    {% elif budget.status == "aprobado" and not show_closure %}
+      <a class="budget-control" href="{% url 'budget_section' %}{% querystring filters vista='documento' presupuesto=budget.pk cerrar='1' %}#cierre">Cerrar trabajo</a>
+    {% endif %}
+    {% if budget.status == "aprobado" or budget.status == "rechazado" %}
+      <a class="budget-control" href="{% url 'return_to_pending' budget.pk %}{% querystring filters vista=view %}">Volver a pendiente</a>
+    {% endif %}
+  {% endif %}
+  {% if pdf_available %}<a class="budget-control" href="{% url 'budget_pdf_download' budget.pk %}">Descargar PDF</a>{% endif %}
+</div>

@@ -1,0 +1,54 @@
+<article class="panel budget-document" aria-labelledby="budget-document-heading">
+  {% url 'budget_section' as section_url %}
+  <header class="budget-document-heading">
+    <div>
+      <h2 id="budget-document-heading" tabindex="-1">Presupuesto {{ budget.number }}</h2>
+      <p>Versión {{ budget.version }} · {% include "budgets/status.html" %}</p>
+    </div>
+    {% if budget.previous_version_id or next_version %}
+      <nav class="budget-versions" aria-label="Versiones del presupuesto">
+        {% if budget.previous_version_id %}
+          <a href="{{ section_url }}?vista=documento&amp;historicas=1&amp;presupuesto={{ budget.previous_version_id }}#budget-document-heading">← Versión anterior</a>
+        {% endif %}
+        {% if next_version %}
+          <a href="{{ section_url }}?vista=documento&amp;historicas=1&amp;presupuesto={{ next_version.pk }}#budget-document-heading">Versión siguiente →</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </header>
+  {% include "budgets/actions.html" with pdf_available=preview_available %}
+  {% if show_closure %}
+    <section id="cierre" tabindex="-1" aria-label="Cierre del trabajo">
+      {% url 'section_complete_work' budget.pk as closure_url %}
+      {% querystring filters vista='documento' as closure_query %}
+      {% include "work_closure_form.html" %}
+    </section>
+  {% endif %}
+  {% if budget.status == "trabajo terminado" and budget.completed_work %}
+    <p><strong>Importe final cobrado:</strong> ARS {{ budget.completed_work.final_amount|floatformat:2 }} · {{ budget.completed_work.closed_at|date:"d/m/Y" }}</p>
+  {% endif %}
+  {% if preview_available %}
+    <p><a href="{% url 'budget_preview' budget.pk %}">Abrir PDF en el navegador</a></p>
+    <iframe class="budget-preview" src="{% url 'budget_preview' budget.pk %}#view=FitH" title="PDF del presupuesto {{ budget.number }}"></iframe>
+  {% else %}
+    <div class="budget-unavailable">
+      <p class="empty-state">El PDF no está disponible. Estos son los datos registrados del presupuesto.</p>
+      <dl>
+        <dt>Fecha</dt><dd>{{ budget.created_at|date:"d/m/Y" }}</dd>
+        <dt>Vehículo registrado actualmente</dt><dd>{{ budget.vehicle }}</dd>
+        <dt>Cliente registrado actualmente</dt><dd>{{ budget.vehicle.customer_name }}</dd>
+      </dl>
+      <h3>Trabajo</h3>
+      {{ budget.description|linebreaks }}
+      <h3>Repuestos</h3>
+      <ul>
+        {% for item in budget.items.all %}
+          <li>{{ item.description }} · {{ item.quantity }} × ARS {{ item.unit_price|floatformat:2 }} = ARS {{ item.subtotal|floatformat:2 }}
+            {% if item.observation %}<br>{{ item.observation }}{% endif %}</li>
+        {% empty %}<li>Sin repuestos.</li>{% endfor %}
+      </ul>
+      <p>Mano de obra: ARS {{ budget.labor_amount|floatformat:2 }}{% if budget.labor_observation %}<br>{{ budget.labor_observation }}{% endif %}</p>
+      <p><strong>Total: ARS {{ budget.total|floatformat:2 }}</strong></p>
+    </div>
+  {% endif %}
+</article>

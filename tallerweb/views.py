@@ -1,7 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Sum
-from django.http import FileResponse, Http404, HttpResponse, HttpResponseNotAllowed
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_safe
@@ -9,6 +9,7 @@ from decimal import Decimal, InvalidOperation
 
 from tallerweb.export import build_export_zip, export_filename
 from tallerweb import indicators, part_ops
+from tallerweb.budget_section import budget_action_redirect, render_budget_section
 from tallerweb.models import Budget, CompletedWork, PartCatalog, Vehicle, WorkItem
 from datetime import date
 
@@ -127,7 +128,7 @@ def vehicle_detail(request, pk, closure_errors=None, closure_values=None):
 
 
 @login_required
-def decide_budget(request, pk):
+def decide_budget(request, pk, from_section=False):
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
     decision = request.POST.get("decision")
@@ -140,11 +141,13 @@ def decide_budget(request, pk):
         if budget.status == Budget.Status.PENDING:
             budget.status = decision
             budget.save(update_fields=["status"])
+    if from_section:
+        return budget_action_redirect(request, budget)
     return redirect("vehicle_detail", pk=budget.vehicle_id)
 
 
 @login_required
-def complete_work(request, pk):
+def complete_work(request, pk, from_section=False):
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
     with transaction.atomic():
@@ -152,6 +155,8 @@ def complete_work(request, pk):
         if budget.next_versions.exists():
             raise Http404("Solo se puede cerrar la versión vigente.")
         if budget.status == Budget.Status.COMPLETED and hasattr(budget, "completed_work"):
+            if from_section:
+                return budget_action_redirect(request, budget, document=True)
             return redirect("vehicle_detail", pk=budget.vehicle_id)
         if budget.status != Budget.Status.APPROVED:
             raise Http404("Solo se pueden cerrar presupuestos aprobados.")
@@ -201,25 +206,22 @@ def complete_work(request, pk):
                                "quantity_error": quantity_error})
 
         if errors:
-            return vehicle_detail(request, budget.vehicle_id, {budget.pk: errors}, {
-                budget.pk: {"final_amount": amount_value, "rows": form_items}
-            })
+            values = {"final_amount": amount_value, "rows": form_items}
+            if from_section:
+                return render_budget_section(
+                    request, closure_budget=budget, closure_errors=errors,
+                    closure_values=values,
+                )
+            return vehicle_detail(request, budget.vehicle_id, {budget.pk: errors}, {budget.pk: values})
 
         work = CompletedWork.objects.create(budget=budget, final_amount=amount)
         WorkItem.objects.bulk_create([WorkItem(work=work, description=name, quantity=quantity)
                                       for name, quantity in items])
         budget.status = Budget.Status.COMPLETED
         budget.save(update_fields=["status"])
+    if from_section:
+        return budget_action_redirect(request, budget, document=True)
     return redirect("vehicle_detail", pk=budget.vehicle_id)
-
-
-@login_required
-def budget_pdf_download(request, pk):
-    budget = get_object_or_404(Budget, pk=pk)
-    if not budget.pdf:
-        raise Http404("El PDF todavía no está disponible.")
-    return FileResponse(budget.pdf.open("rb"), as_attachment=True, filename=f"{budget.number}.pdf",
-                        content_type="application/pdf")
 
 
 def _part_form_errors(name, raw_price, exclude_pk=None):

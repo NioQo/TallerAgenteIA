@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ vehicle.plate }}{% endblock %}
+{% block head %}<script src="{% static 'tallerweb/work-items.js' %}" defer></script>{% endblock %}
 {% block content %}
     <header class="vehicle-heading">
       <p class="eyebrow"><a href="{% url 'dashboard' %}">← Volver a vehículos</a></p>
@@ -30,44 +32,8 @@
             </form>
           {% endif %}
           {% if not budget.next_versions.exists and budget.status == "aprobado" %}
-            <form class="budget-actions completion-form" method="post" action="{% url 'complete_work' budget.pk %}" aria-label="Cerrar {{ budget.number }}">
-              {% csrf_token %}
-              <h4>Registrar trabajo terminado</h4>
-              <label>Importe final cobrado (ARS)
-                <input type="number" name="final_amount" min="0" step="0.01" required value="{{ budget.closure_form_values.final_amount|default:'' }}" {% if budget.closure_form_errors.final_amount %}aria-invalid="true" aria-describedby="closure-amount-error-{{ budget.pk }}"{% endif %}>
-              </label>
-              {% if budget.closure_form_errors.final_amount %}<p class="field-error" id="closure-amount-error-{{ budget.pk }}" role="alert">{{ budget.closure_form_errors.final_amount }}</p>{% endif %}
-              <p>Repuestos utilizados (podés corregirlos respecto del presupuesto):</p>
-              <div data-work-items>
-                {% if budget.closure_form_values.rows %}
-                  {% for row in budget.closure_form_values.rows %}
-                    <fieldset class="work-item-row"><legend>Repuesto {{ forloop.counter }}</legend>
-                      <label>Nombre <input name="item_description" value="{{ row.description }}" maxlength="200" {% if row.description_error %}aria-invalid="true" aria-describedby="work-name-error-{{ forloop.counter0 }}"{% endif %}></label>
-                      {% if row.description_error %}<p class="field-error" id="work-name-error-{{ forloop.counter0 }}" role="alert">{{ row.description_error }}</p>{% endif %}
-                      <label>Cantidad <input type="number" name="item_quantity" value="{{ row.quantity }}" min="1" {% if row.quantity_error %}aria-invalid="true" aria-describedby="work-quantity-error-{{ forloop.counter0 }}"{% endif %}></label>
-                      {% if row.quantity_error %}<p class="field-error" id="work-quantity-error-{{ forloop.counter0 }}" role="alert">{{ row.quantity_error }}</p>{% endif %}
-                      <button type="button" data-remove-work-item>Quitar repuesto</button>
-                    </fieldset>
-                  {% endfor %}
-                {% else %}
-                  {% for item in budget.items.all %}
-                    <fieldset class="work-item-row"><legend>Repuesto {{ forloop.counter }}</legend>
-                      <label>Nombre <input name="item_description" value="{{ item.description }}" maxlength="200"></label>
-                      <label>Cantidad <input type="number" name="item_quantity" value="{{ item.quantity }}" min="1"></label>
-                      <button type="button" data-remove-work-item>Quitar repuesto</button>
-                    </fieldset>
-                  {% endfor %}
-                {% endif %}
-              </div>
-              {% if budget.closure_form_errors.items %}<p class="field-error" role="alert">{{ budget.closure_form_errors.items }}</p>{% endif %}
-              <button type="button" data-add-work-item>Agregar repuesto</button>
-              <template data-work-item-template><fieldset class="work-item-row"><legend>Nuevo repuesto</legend>
-                <label>Nombre <input name="item_description" maxlength="200"></label>
-                <label>Cantidad <input type="number" name="item_quantity" min="1"></label>
-                <button type="button" data-remove-work-item>Quitar repuesto</button>
-              </fieldset></template>
-              <button type="submit">Cerrar trabajo</button>
-            </form>
+            {% url 'complete_work' budget.pk as closure_url %}
+            {% include "work_closure_form.html" %}
           {% endif %}
           {% if budget.status == "trabajo terminado" and budget.completed_work %}
             <section aria-label="Ejecución y cobro">
@@ -95,15 +61,4 @@
         <p>Todavía no hay presupuestos.</p>
       {% endfor %}
     </section>
-    <script>
-      document.querySelectorAll('.completion-form').forEach((form) => {
-        const rows = form.querySelector('[data-work-items]');
-        form.querySelector('[data-add-work-item]').addEventListener('click', () => {
-          rows.append(form.querySelector('[data-work-item-template]').content.cloneNode(true));
-        });
-        rows.addEventListener('click', (event) => {
-          if (event.target.closest('[data-remove-work-item]')) event.target.closest('.work-item-row').remove();
-        });
-      });
-    </script>
 {% endblock %}

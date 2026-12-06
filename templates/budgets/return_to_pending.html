@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Volver a pendiente{% endblock %}
+{% block content %}
+  <h1 class="page-title">Volver a pendiente</h1>
+  <form method="post">
+    {% csrf_token %}
+    <p>El presupuesto <strong>{{ budget.number }}</strong> está en estado <strong>{{ budget.get_status_display|lower }}</strong>. ¿Querés volver a marcarlo como pendiente?</p>
+    <button type="submit" name="confirmar" value="{{ budget.status }}">Confirmar: volver a pendiente</button>
+    <a class="button button-secondary" href="{{ back_url }}">Cancelar</a>
+  </form>
+{% endblock %}

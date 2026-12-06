@@ -1,0 +1,28 @@
+{% if records %}
+  <section class="panel budget-table-panel" aria-label="Lista de presupuestos">
+    {% url 'budget_section' as section_url %}
+    <table class="budget-table" role="table">
+      <thead role="rowgroup"><tr role="row">
+        <th scope="col" role="columnheader">Número</th><th scope="col" role="columnheader">Fecha</th>
+        <th scope="col" role="columnheader">Vehículo y cliente</th><th scope="col" role="columnheader">Trabajo</th>
+        <th scope="col" role="columnheader">Total</th><th scope="col" role="columnheader">Estado</th>
+        <th scope="col" role="columnheader">Acciones</th>
+      </tr></thead>
+      <tbody role="rowgroup">
+        {% for budget in records %}
+          <tr role="row">
+            <th scope="row" role="rowheader"><a href="{{ section_url }}{% querystring filters vista='documento' presupuesto=budget.pk %}#budget-document-heading">{{ budget.number }}</a></th>
+            <td role="cell"><span class="budget-cell-label" aria-hidden="true">Fecha</span>{{ budget.created_at|date:"d/m/Y" }}</td>
+            <td role="cell"><span class="budget-cell-label" aria-hidden="true">Vehículo y cliente</span><strong>{{ budget.vehicle.plate }}</strong> · {{ budget.vehicle.make }} {{ budget.vehicle.model }}<br>{{ budget.vehicle.customer_name }}</td>
+            <td role="cell"><span class="budget-cell-label" aria-hidden="true">Trabajo</span>{{ budget.description }}</td>
+            <td role="cell"><span class="budget-cell-label" aria-hidden="true">Total</span>ARS {{ budget.total|floatformat:2 }}</td>
+            <td role="cell"><span class="budget-cell-label" aria-hidden="true">Estado</span>{% include "budgets/status.html" %}</td>
+            <td role="cell">{% include "budgets/actions.html" with pdf_available=budget.pdf %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% else %}
+  <p class="empty-state">No hay presupuestos para estos filtros.</p>
+{% endif %}

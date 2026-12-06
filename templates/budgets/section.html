@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Presupuestos{% endblock %}
+{% block page_class %} budgets-page{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{% static 'tallerweb/budgets.css' %}">
+  <script src="{% static 'tallerweb/work-items.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+  {% url 'budget_section' as section_url %}
+  <header class="budgets-heading">
+    <h1 class="page-title">Presupuestos</h1>
+    <nav class="budgets-switcher" aria-label="Ver como">
+      <span>Ver como:</span>
+      {% for value, label in views.items %}
+        <a class="budget-control" href="{{ section_url }}{% querystring filters vista=value recordar='1' %}" {% if view == value %}aria-current="true"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+
+  <div class="{% if view == 'documento' %}budgets-document-layout{% else %}budgets-layout{% endif %}">
+    <div class="budgets-browser">
+      <form class="budget-search panel" method="get" action="{{ section_url }}" aria-label="Buscar presupuestos">
+        <input type="hidden" name="vista" value="{{ view }}">
+        <label>Buscar
+          <input type="search" name="q" value="{{ query }}" placeholder="Patente, cliente, número o trabajo">
+        </label>
+        <label class="budget-history-filter"><input type="checkbox" name="historicas" value="1" {% if historical %}checked{% endif %}> Ver versiones históricas</label>
+        <button type="submit" name="estado" value="{{ status|default:'' }}">Aplicar filtros</button>
+        <fieldset class="budget-status-filters">
+          <legend>Estado</legend>
+          {% for value, label, count in status_filters %}
+            <button class="budget-control" type="submit" name="estado" value="{{ value }}" aria-pressed="{% if status|default:'' == value %}true{% else %}false{% endif %}">{{ label }} <span>({{ count }})</span></button>
+          {% endfor %}
+        </fieldset>
+      </form>
+
+      {% if view == "documento" %}
+        <section class="panel budget-index" aria-labelledby="budget-index-heading">
+          <h2 id="budget-index-heading">Presupuestos encontrados</h2>
+          <ul>
+            {% for budget in records %}
+              <li><a href="{{ section_url }}{% querystring filters vista='documento' presupuesto=budget.pk %}#budget-document-heading" {% if budget.pk == selected.pk %}aria-current="true"{% endif %}>
+                <strong>{{ budget.number }} · {{ budget.vehicle.plate }}</strong>
+                <span>{{ budget.vehicle.customer_name }}</span>
+                <span>{{ budget.description|truncatechars:90 }}</span>
+                <span class="budget-row-meta">{% include "budgets/status.html" %} <span>ARS {{ budget.total|floatformat:2 }}</span></span>
+              </a></li>
+            {% empty %}
+              <li class="empty-state">No hay presupuestos para estos filtros.</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    </div>
+
+    {% if view == "documento" %}
+      {% if selected %}
+        {% include "budgets/document.html" with budget=selected %}
+      {% endif %}
+    {% elif view == "tablero" %}
+      <div class="budgets-board" aria-label="Tablero de presupuestos">
+        {% for value, label, budgets, date_label in columns %}
+          <section class="panel budget-column" aria-labelledby="budget-column-{{ value|slugify }}">
+            <h2 id="budget-column-{{ value|slugify }}">{{ label }} <small>({{ budgets|length }})</small></h2>
+            {% if date_label %}
+              <p class="budget-column-note">Últimos {{ board_days }} días desde {{ date_label }}.
+                <a href="{{ section_url }}{% querystring filters vista='lista' estado=value %}">Ver todos<span class="visually-hidden">: {{ label }}</span></a>
+              </p>
+            {% endif %}
+            {% for budget in budgets %}
+              <article class="budget-tile">
+                <h3><a href="{{ section_url }}{% querystring filters vista='documento' presupuesto=budget.pk %}#budget-document-heading">{{ budget.number }}</a></h3>
+                <p><strong>{{ budget.vehicle.plate }}</strong> · {{ budget.vehicle.customer_name }}</p>
+                <p>{{ budget.description|truncatechars:120 }}</p>
+                <p><strong>ARS {{ budget.total|floatformat:2 }}</strong></p>
+                {% if budget.is_historical %}<span class="version-badge historical-badge">Histórica</span>{% endif %}
+                {% include "budgets/actions.html" with pdf_available=budget.pdf %}
+              </article>
+            {% empty %}
+              <p class="empty-state">Sin presupuestos.</p>
+            {% endfor %}
+          </section>
+        {% endfor %}
+      </div>
+    {% else %}
+      {% include "budgets/list.html" %}
+    {% endif %}
+  </div>
+{% endblock %}

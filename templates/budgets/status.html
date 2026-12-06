@@ -1,0 +1,2 @@
+<span class="status-badge status-{{ budget.status|slugify }}">{{ budget.get_status_display }}</span>
+{% if budget.is_historical %}<span class="version-badge historical-badge">Histórica</span>{% endif %}
