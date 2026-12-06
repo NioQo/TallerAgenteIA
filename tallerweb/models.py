@@ -37,10 +37,23 @@ class Vehicle(models.Model):
     def save(self, *args, **kwargs):
         self.plate = self.plate.strip().upper()
         self.normalized_plate = normalize_plate(self.plate)
+        if kwargs.get("update_fields") and "plate" in kwargs["update_fields"]:
+            kwargs["update_fields"] = {*kwargs["update_fields"], "normalized_plate"}
         super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.plate} — {self.make} {self.model}"
+
+
+class PreviousPlate(models.Model):
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE, related_name="previous_plates")
+    normalized_plate = models.CharField("patente normalizada", max_length=20, unique=True)
+    changed_at = models.DateTimeField("fecha del cambio", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-changed_at", "-pk"]
+        verbose_name = "patente anterior"
+        verbose_name_plural = "patentes anteriores"
 
 
 class Budget(models.Model):

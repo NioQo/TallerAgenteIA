@@ -11,6 +11,7 @@ from tallerweb.export import build_export_zip, export_filename
 from tallerweb import indicators, part_ops
 from tallerweb.budget_section import budget_action_redirect, render_budget_section
 from tallerweb.models import Budget, CompletedWork, PartCatalog, Vehicle, WorkItem
+from tallerweb.vehicles import plate_search
 from datetime import date
 
 
@@ -49,10 +50,9 @@ def dashboard(request):
     if filters["customer_type"] and filters["customer_type"] not in valid_types:
         errors.append("El tipo de cliente seleccionado no es válido.")
     if not errors:
-        plate = "".join(char for char in filters["plate"].upper() if char.isalnum())
-        if plate:
-            vehicles = vehicles.filter(normalized_plate__contains=plate)
-            budgets = budgets.filter(vehicle__normalized_plate__contains=plate)
+        if filters["plate"]:
+            vehicles = vehicles.filter(plate_search(filters["plate"]))
+            budgets = budgets.filter(plate_search(filters["plate"], vehicle_prefix="vehicle__"))
         if filters["customer_type"]:
             vehicles = vehicles.filter(customer_type=filters["customer_type"])
             budgets = budgets.filter(vehicle__customer_type=filters["customer_type"])

@@ -181,7 +181,8 @@ class TelegramAuthorizationTests(TestCase):
         )
 
 
-class BudgetAIExtractionTests(TestCase):
+class BudgetAIExtractionTests(TransactionTestCase):
+    # The handlers resolve plates using a separate database connection.
     def test_ai_draft_shows_formatted_part_subtotals_and_estimated_total(self):
         import asyncio
         from unittest.mock import AsyncMock, patch

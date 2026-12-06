@@ -11,6 +11,7 @@
   {% csrf_token %}
   <input type="hidden" name="confirmation_key" value="{{ form.key }}">
   <input type="hidden" name="revision" value="{{ editor.fingerprint }}">
+  <input type="hidden" name="released_previous_plate_id" value="{{ form.released_previous_plate_id }}">
   {% for field, value in form.values.items %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endfor %}
   {% for row in form.rows %}
     <input type="hidden" name="item_description" value="{{ row.description }}">
@@ -74,6 +75,7 @@
         {% endif %}
         {% if effects.new_vehicle %}
           <li>Se registra el vehículo nuevo <strong>{{ preview.plate }}</strong> ({{ preview.vehicle.make }} {{ preview.vehicle.model }}, {{ preview.vehicle.customer_name }}).</li>
+          {% if effects.released_from %}<li>{{ preview.plate }} deja de ser una patente anterior de {{ effects.released_from }}.</li>{% endif %}
         {% endif %}
         {% for change in effects.vehicle_changes %}
           <li>{% if change.added %}Vehículo {{ preview.plate }}: se agrega {{ change.label|lower }} «{{ change.after }}».{% else %}<span class="editor-warning">⚠ Vehículo {{ preview.plate }}: {{ change.label|lower }} cambia de «{{ change.before }}» a «{{ change.after|default:"(vacío)" }}».</span>{% endif %}</li>

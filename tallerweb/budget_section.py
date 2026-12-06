@@ -9,7 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_safe
 
-from tallerweb.models import Budget, normalize_plate
+from tallerweb.models import Budget
+from tallerweb.vehicles import plate_search
 
 
 VIEWS = {"documento": "Documento", "tablero": "Tablero", "lista": "Lista"}
@@ -95,9 +96,7 @@ def render_budget_section(request, *, closure_budget=None, closure_errors=None, 
         # SQLite's LIKE is only case-insensitive for ASCII (e.g. it misses «álvarez»/«Álvarez»).
         text = re.escape(query)
         matches = Q(number__icontains=query) | Q(vehicle__customer_name__iregex=text) | Q(description__iregex=text)
-        plate = normalize_plate(query)
-        if plate:
-            matches |= Q(vehicle__normalized_plate__contains=plate)
+        matches |= plate_search(query, vehicle_prefix="vehicle__")
         budgets = budgets.filter(matches)
     if view == "tablero":
         recent = timezone.now() - timedelta(days=BOARD_DAYS)

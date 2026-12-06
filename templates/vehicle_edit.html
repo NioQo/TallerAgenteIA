@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Editar vehículo · {{ vehicle.plate }}{% endblock %}
+{% block head %}
+  {% if not review %}<script src="{% static 'tallerweb/vehicle-edit.js' %}" defer></script>{% endif %}
+{% endblock %}
+{% block content %}
+  <header class="vehicle-heading">
+    <p class="eyebrow"><a href="{% url 'vehicle_detail' vehicle.pk %}">← Volver a la ficha</a></p>
+    <h1 class="page-title">{% if review %}Confirmar cambios{% else %}Editar vehículo{% endif %} · {{ vehicle.plate }}</h1>
+    <p class="page-intro">Los PDF ya emitidos conservan sus datos.</p>
+  </header>
+  {% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+  <form class="part-form" method="post" novalidate {% if not review %}data-vehicle-edit{% endif %}>
+    {% csrf_token %}
+    {% if review %}
+      <p>Todavía no se guardó nada. Revisa los cambios del vehículo y del cliente:</p>
+      <ul class="parts-list">
+        {% for input in form.inputs %}
+          {% if input.changed %}<li><strong>{{ input.label }}:</strong> {{ input.before|default:"(vacío)" }} → {{ input.after|default:"(vacío)" }}</li>{% endif %}
+        {% endfor %}
+      </ul>
+      {% for field, value in form.values.items %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endfor %}
+      <input type="hidden" name="revision" value="{{ revision }}">
+      <div class="form-actions">
+        <button type="submit" name="accion" value="guardar">Confirmar y guardar</button>
+        <button class="button-secondary" type="submit" name="accion" value="editar">Seguir editando</button>
+      </div>
+    {% else %}
+      {% for input in form.inputs %}
+        <label for="vehicle-{{ input.field }}">{{ input.label }}{% if not input.required %} (opcional){% endif %}</label>
+        {% if input.field == "customer_type" %}
+          <select id="vehicle-{{ input.field }}" name="{{ input.field }}" required data-original="{{ form.before.customer_type }}"
+                  aria-describedby="vehicle-{{ input.field }}-note{% if input.error %} vehicle-{{ input.field }}-error{% endif %}"
+                  {% if input.error %}aria-invalid="true"{% endif %}>
+            <option value="">Elegir…</option>
+            {% for value, label in customer_types %}<option value="{{ value }}" {% if input.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        {% else %}
+          <input id="vehicle-{{ input.field }}" name="{{ input.field }}" value="{{ input.value }}" maxlength="{{ input.limit }}"
+                 data-original="{{ input.before }}" {% if input.required %}required{% endif %}
+                 aria-describedby="vehicle-{{ input.field }}-note{% if input.error %} vehicle-{{ input.field }}-error{% endif %}"
+                 {% if input.error %}aria-invalid="true"{% endif %}>
+        {% endif %}
+        <p class="field-help" id="vehicle-{{ input.field }}-note">{% if input.changed %}{% if input.before %}⚠ Cambiaste un dato registrado (antes: {{ input.before }}){% else %}Se agregará al vehículo{% endif %}{% endif %}</p>
+        {% if input.error %}<p class="field-error" id="vehicle-{{ input.field }}-error" role="alert">{{ input.error }}</p>{% endif %}
+      {% endfor %}
+      <div class="form-actions">
+        <button type="submit" name="accion" value="revisar">Revisar cambios</button>
+        <a class="button button-secondary" href="{% url 'vehicle_detail' vehicle.pk %}">Cancelar</a>
+      </div>
+    {% endif %}
+  </form>
+{% endblock %}

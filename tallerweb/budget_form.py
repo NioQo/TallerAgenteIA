@@ -14,8 +14,7 @@ from time import sleep
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.serializers.json import DjangoJSONEncoder
-from django.db import IntegrityError, OperationalError, connection, transaction
-from django.db.models import F
+from django.db import IntegrityError, OperationalError, transaction
 from django.http import HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -24,43 +23,19 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.http import require_http_methods
 from reportlab.platypus.doctemplate import LayoutError
 
-from tallerweb import budgets, identity, part_ops
+from tallerweb import budgets, identity, part_ops, vehicles
 from tallerweb.budget_section import render_budget_section, section_url
 from tallerweb.models import OBSERVATION_MAX_LENGTH, Budget, Vehicle, normalize_plate
 
 logger = logging.getLogger(__name__)
 
-# (field, label, required) in the order the operator fills them.
-VEHICLE_FIELDS = (
-    ("make", "Marca", True),
-    ("model", "Modelo", True),
-    ("customer_type", "Tipo de cliente", True),
-    ("customer_name", "Nombre del cliente", True),
-    ("customer_phone", "Teléfono del cliente", True),
-    ("color", "Color", False),
-    ("customer_address", "Dirección del cliente", False),
-    ("customer_cuit", "CUIT del cliente", False),
-)
-VEHICLE_LIMITS = {**budgets.REQUIRED_VEHICLE_LIMITS, **budgets.OPTIONAL_VEHICLE_LIMITS}
-MISSING_VEHICLE_DATA = {
-    "make": "Escribe la marca.",
-    "model": "Escribe el modelo.",
-    "customer_type": "Elige el tipo de cliente.",
-    "customer_name": "Escribe el nombre del cliente.",
-    "customer_phone": "Escribe el teléfono del cliente.",
-}
+VEHICLE_FIELDS = vehicles.VEHICLE_FIELDS[1:]
 TEXT_FIELDS = ("plate", *(field for field, _, _ in VEHICLE_FIELDS),
                "description", "labor_amount", "labor_observation")
 ROW_FIELDS = ("description", "quantity", "unit_price", "observation")
 DESCRIPTION_MAX_LENGTH = 2000
 MAX_QUANTITY = 2147483647
 EDITOR_ROUTES = {"new": "budget_new", "correct": "budget_correct", "duplicate": "budget_duplicate"}
-
-
-def _display(field, value):
-    if field == "customer_type" and value in Vehicle.CustomerType.values:
-        return Vehicle.CustomerType(value).label
-    return value
 
 
 def _price_or_none(value):
@@ -83,10 +58,20 @@ def _form_text(value):
     return value.replace("\r\n", "\n").replace("\r", "\n")
 
 
+def _posted_plate_id(value):
+    if not value:
+        return None
+    try:
+        return int(value)
+    except ValueError:
+        return 0  # Invalid submitted IDs must fail the comparison.
+
+
 class BudgetForm:
     """The operator's submission, its validation and everything the review shows."""
 
-    def __init__(self, values, rows, key, *, source=None, mode="new", lock_vehicle=False):
+    def __init__(self, values, rows, key, *, source=None, mode="new", released_previous_plate_id=None,
+                 plate_action="", seen_previous_plate_id=None):
         self.values = values
         self.rows = rows
         self.key = key
@@ -95,15 +80,43 @@ class BudgetForm:
         self.errors = {}
         self.general_errors = []
         self.validated = None
-        plate = normalize_plate(values["plate"])
-        vehicles = Vehicle.objects.select_for_update() if lock_vehicle else Vehicle.objects.all()
+        self.vehicle = None
+        self.pending_plate = None
+        self.reclaimed_plate = None
         if self.correcting:
-            self.vehicle = vehicles.get(pk=source.vehicle_id)
-            if plate != self.vehicle.normalized_plate:
+            self.vehicle = source.vehicle
+            if normalize_plate(values["plate"]) != self.vehicle.normalized_plate:
                 self.errors["plate"] = "La patente no se cambia en una corrección."
             self.values["plate"] = self.vehicle.plate
         else:
-            self.vehicle = vehicles.filter(normalized_plate=plate).first() if plate else None
+            self._select_vehicle(released_previous_plate_id, plate_action, seen_previous_plate_id)
+
+    def _select_vehicle(self, released_previous_plate_id, action, seen_previous_plate_id):
+        match = vehicles.resolve_plate(self.values["plate"])
+        previous_id = match.previous_id if match else None
+        if action in {"patente_actual", "otro_auto"} and (not previous_id or seen_previous_plate_id != previous_id):
+            self.errors["plate"] = vehicles.STALE_PLATE_CHOICE
+        elif released_previous_plate_id is not None and released_previous_plate_id != previous_id and action != "cargar":
+            self.errors["plate"] = vehicles.STALE_PLATE_CHOICE
+        if previous_id:
+            if action == "patente_actual" and "plate" not in self.errors:
+                self.vehicle = match.vehicle
+                self.values["plate"] = self.vehicle.plate
+                self.load_vehicle()
+            elif (action == "otro_auto" and "plate" not in self.errors) or released_previous_plate_id == previous_id:
+                self.reclaimed_plate = match
+                if action == "otro_auto" and self.mode == "duplicate":
+                    for field, _, _ in VEHICLE_FIELDS:
+                        if self.values[field].strip() == getattr(self.source.vehicle, field):
+                            self.values[field] = ""
+            else:
+                self.pending_plate = match
+        elif match:
+            self.vehicle = match.vehicle
+
+    @property
+    def released_previous_plate_id(self):
+        return self.reclaimed_plate.previous_id if self.reclaimed_plate else ""
 
     @property
     def correcting(self):
@@ -147,7 +160,7 @@ class BudgetForm:
         return form
 
     @classmethod
-    def from_post(cls, post, *, source=None, mode="new", lock_vehicle=False):
+    def from_post(cls, post, *, source=None, mode="new"):
         values = {field: _form_text(post.get(field, "")) for field in TEXT_FIELDS}
         columns = {field: [_form_text(value) for value in post.getlist(f"item_{field}")] for field in ROW_FIELDS}
         original_part_ids = post.getlist("item_original_part_id") if mode == "duplicate" else []
@@ -161,7 +174,10 @@ class BudgetForm:
                 if index < len(original_part_ids):
                     row["original_part_id"] = original_part_ids[index]
                 rows.append(row)
-        return cls(values, rows, post.get("confirmation_key", ""), source=source, mode=mode, lock_vehicle=lock_vehicle)
+        return cls(values, rows, post.get("confirmation_key", ""), source=source, mode=mode,
+                   released_previous_plate_id=_posted_plate_id(post.get("released_previous_plate_id")),
+                   plate_action=post.get("accion", ""),
+                   seen_previous_plate_id=_posted_plate_id(post.get("seen_previous_plate_id")))
 
     def confirmation_key(self):
         key = uuid.UUID(self.key)
@@ -186,29 +202,11 @@ class BudgetForm:
     def _validate(self):
         errors = self.errors
         plate = self.values["plate"].strip()
-        if not plate:
-            errors["plate"] = "Escribe la patente."
-        elif not normalize_plate(plate):
-            errors["plate"] = "La patente debe incluir al menos una letra o un número."
-        elif len(plate.upper()) > VEHICLE_LIMITS["plate"]:
-            errors["plate"] = f"La patente admite hasta {VEHICLE_LIMITS['plate']} caracteres."
         vehicle_values = self.vehicle_values()
-        for field, label, required in VEHICLE_FIELDS:
-            value = vehicle_values[field]
-            if self.vehicle and getattr(self.vehicle, field) == value:
-                continue
-            if field == "customer_type":
-                if value not in Vehicle.CustomerType.values:
-                    errors[field] = MISSING_VEHICLE_DATA[field]
-            elif required and not value:
-                errors[field] = MISSING_VEHICLE_DATA[field]
-            elif len(value) > VEHICLE_LIMITS[field]:
-                errors[field] = f"{label} admite hasta {VEHICLE_LIMITS[field]} caracteres."
-            elif field == "customer_cuit" and value:
-                try:
-                    budgets.validate_cuit(value)
-                except ValueError as error:
-                    errors[field] = str(error)
+        if self.pending_plate:
+            errors.setdefault("plate", "Elige si es ese vehículo o si es otro auto.")
+        for field, error in vehicles.vehicle_errors({"plate": plate, **vehicle_values}, registered=self.vehicle).items():
+            errors.setdefault(field, error)
 
         description = self.values["description"].strip()
         if not description:
@@ -266,6 +264,9 @@ class BudgetForm:
                 data["vehicle_updates"] = updates
         else:
             data["vehicle"] = None
+            data["require_previous_plate_choice"] = True
+            if self.reclaimed_plate:
+                data["released_previous_plate_id"] = self.released_previous_plate_id
             data["vehicle_data"] = {"plate": plate, **{
                 field: vehicle_values[field] for field, _, required in VEHICLE_FIELDS
                 if required or vehicle_values[field]
@@ -301,8 +302,8 @@ class BudgetForm:
             return []
         values = self.vehicle_values()
         return [
-            {"field": field, "label": label, "before": _display(field, getattr(self.vehicle, field)),
-             "after": _display(field, values[field]), "added": not getattr(self.vehicle, field)}
+            {"field": field, "label": label, "before": vehicles.display_value(field, getattr(self.vehicle, field)),
+             "after": vehicles.display_value(field, values[field]), "added": not getattr(self.vehicle, field)}
             for field, label, _ in VEHICLE_FIELDS if getattr(self.vehicle, field) != values[field]
         ]
 
@@ -360,6 +361,7 @@ class BudgetForm:
         """What issuing will do. Only for a valid form."""
         return {
             "new_vehicle": self.vehicle is None,
+            "released_from": self.reclaimed_plate.vehicle.plate if self.reclaimed_plate else "",
             "vehicle_changes": self.vehicle_changes(),
             "catalog_changes": budgets.catalog_changes(self.validated["items"], catalog),
         }
@@ -386,9 +388,16 @@ class BudgetForm:
 
 
 def _registered_vehicles():
-    return {vehicle.normalized_plate: {"plate": vehicle.plate, **{
-        field: getattr(vehicle, field) for field, _, _ in VEHICLE_FIELDS
-    }} for vehicle in Vehicle.objects.all()}
+    current, previous = {}, {}
+    for vehicle in Vehicle.objects.prefetch_related("previous_plates"):
+        current[vehicle.normalized_plate] = {"plate": vehicle.plate, "edit_url": reverse("vehicle_edit", args=[vehicle.pk]),
+                                             **{field: getattr(vehicle, field) for field, _, _ in VEHICLE_FIELDS}}
+        for previous_plate in vehicle.previous_plates.all():
+            match = vehicles.PlateMatch(vehicle, previous_plate.pk, previous_plate.normalized_plate)
+            previous[previous_plate.normalized_plate] = {
+                "id": previous_plate.pk, "plate": vehicle.plate, "question": match.question,
+            }
+    return current, previous
 
 
 def _catalog_entries(catalog):
@@ -405,7 +414,7 @@ def render_editor(request, form, *, effects=None, notice="", conflict=None):
               "cancel_url": section_url(QueryDict("historicas=1"), "documento", source.pk)
               if source else reverse("budget_section"),
               "blocked": conflict is not None,
-              "number": budgets.next_budget_number(), "customer_types": Vehicle.CustomerType.choices}
+               "number": budgets.next_budget_number(), "customer_types": Vehicle.CustomerType.choices}
     if effects is not None:
         editor.update(preview=form.preview(), effects=effects, fingerprint=form.fingerprint(effects),
                       pdf_logo=identity.PDF_LOGO_STATIC_PATH)
@@ -414,8 +423,9 @@ def render_editor(request, form, *, effects=None, notice="", conflict=None):
             form.general_errors.append(str(conflict))
         catalog = part_ops.exact_catalog()
         rows = form.display_rows(catalog)
+        current, previous = _registered_vehicles()
         editor.update(rows=rows, totals=form.totals(rows),
-                      vehicles=_registered_vehicles(), catalog=_catalog_entries(catalog))
+                      vehicles=current, previous_plates=previous, catalog=_catalog_entries(catalog))
     response = render_budget_section(request, editor=editor)
     if conflict is not None:
         response.status_code = 409
@@ -424,13 +434,10 @@ def render_editor(request, form, *, effects=None, notice="", conflict=None):
 
 def _issue_from_review(request, source, mode):
     with transaction.atomic():
+        vehicles.reserve_plate_write()
         if mode == "correct":
-            if connection.vendor == "sqlite":
-                # SQLite ignores SELECT FOR UPDATE. Reserve its write lock before taking a
-                # read snapshot, so we observe an in-progress bot correction once it commits.
-                Budget.objects.filter(pk=source.pk).update(status=F("status"))
             source = get_object_or_404(Budget.objects.select_for_update(), pk=source.pk)
-        form = BudgetForm.from_post(request.POST, source=source, mode=mode, lock_vehicle=True)
+        form = BudgetForm.from_post(request.POST, source=source, mode=mode)
         fingerprint = request.POST.get("revision", "")
         key = form.confirmation_key()
         if form.correcting:

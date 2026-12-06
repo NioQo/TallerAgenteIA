@@ -20,6 +20,7 @@
   let dirty = false;  // nothing is saved until the budget is issued
   const readJSON = (id) => JSON.parse(document.getElementById(id).textContent);
   const vehicles = readJSON("editor-vehicles");
+  const previousPlates = readJSON("editor-previous-plates");
   const catalog = new Map(readJSON("editor-catalog").map((part) => [part.key, part]));
   const money = (value) => "ARS " + value.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const normalizePlate = (value) => value.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -49,6 +50,9 @@
     : value);
   let registered = vehicles[normalizePlate(plate.value)] || null;
   const plateLoad = form.querySelector("[data-plate-load]");
+  const previousPrompt = form.querySelector("[data-previous-plate]");
+  const releasedPreviousPlateId = form.elements.released_previous_plate_id;
+  const seenPreviousPlateId = form.elements.seen_previous_plate_id;
   if (plateLoad) plateLoad.hidden = true;
 
   function refreshVehicle() {
@@ -84,10 +88,17 @@
   }
 
   function choosePlate() {
-    const found = vehicles[normalizePlate(plate.value)] || null;
+    const normalized = normalizePlate(plate.value);
+    const found = vehicles[normalized] || null;
+    const previous = previousPlates[normalized];
+    if (releasedPreviousPlateId.value !== String(previous?.id)) releasedPreviousPlateId.value = "";
+    const pending = previous && !releasedPreviousPlateId.value;
+    seenPreviousPlateId.value = pending ? previous.id : "";
+    previousPrompt.hidden = !pending;
+    previousPrompt.querySelector("[data-previous-question]").textContent = pending ? previous.question : "";
     if (found !== registered) {
       registered = found;
-      if (found || duplicating) {
+      if (found || duplicating || pending) {
         fields.forEach((field) => { field.value = found?.[field.dataset.vehicleField] || ""; });
       }
     }
@@ -95,8 +106,10 @@
     if (registered) plate.value = registered.plate;
     changeVehicle.hidden = !registered;
     registeredOnly.hidden = !registered;
+    if (registered) registeredOnly.querySelector("a").href = registered.edit_url;
     status.innerHTML = registered
       ? "<strong>Vehículo registrado.</strong> Puedes actualizar sus datos; se avisa si cambias uno."
+      : pending ? "La búsqueda encontró una patente anterior."
       : plate.value.trim()
         ? "<strong>Vehículo nuevo:</strong> se registra al emitir el presupuesto."
         : "Escribe la patente: si ya está registrada se completan sus datos.";

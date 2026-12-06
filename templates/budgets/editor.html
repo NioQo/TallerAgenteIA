@@ -28,6 +28,8 @@
       {# Enter in any field reviews the budget; it must never reload the vehicle data. #}
       {% if not editor.blocked %}<button class="visually-hidden" type="submit" name="accion" value="revisar" tabindex="-1" aria-hidden="true">Revisar</button>{% endif %}
       <input type="hidden" name="confirmation_key" value="{{ form.key }}">
+      <input type="hidden" name="released_previous_plate_id" value="{{ form.released_previous_plate_id }}">
+      <input type="hidden" name="seen_previous_plate_id" value="{{ form.pending_plate.previous_id|default:'' }}">
 
       <fieldset class="editor-section">
         <legend>Vehículo y cliente</legend>
@@ -44,11 +46,19 @@
           {% if form.errors.plate %}<p class="field-error" id="editor-plate-error">{{ form.errors.plate }}</p>{% endif %}
           <p class="editor-vehicle-status" id="editor-vehicle-status" data-vehicle-status aria-live="polite">
             {% if form.vehicle %}<strong>Vehículo registrado.</strong> Puedes actualizar sus datos; se avisa si cambias uno.
+            {% elif form.pending_plate %}La búsqueda encontró una patente anterior.
             {% elif form.values.plate %}<strong>Vehículo nuevo:</strong> se registra al emitir el presupuesto.
             {% else %}Escribe la patente: si ya está registrada se completan sus datos.{% endif %}
           </p>
+          {% if not form.correcting %}
+            <div data-previous-plate {% if not form.pending_plate %}hidden{% endif %}>
+              <p class="editor-notice" data-previous-question aria-live="polite">{{ form.pending_plate.question }}</p>
+              <button class="budget-control" type="submit" name="accion" value="patente_actual">Es ese vehículo</button>
+              <button class="budget-control" type="submit" name="accion" value="otro_auto">Es otro auto</button>
+            </div>
+          {% endif %}
           <p class="editor-plate-help" data-registered-only {% if not form.vehicle %}hidden{% endif %}>
-            ¿Patente mal cargada? Editar vehículo <span>(disponible próximamente; la patente no se cambia desde un presupuesto)</span>
+            <a {% if form.vehicle %}href="{% url 'vehicle_edit' form.vehicle.pk %}"{% endif %}>¿Patente mal cargada? Editar vehículo</a>
           </p>
         </div>
         <div class="editor-vehicle-grid">
@@ -126,10 +136,11 @@
         <a class="button button-secondary" href="{{ editor.cancel_url }}">{% if editor.blocked %}Volver al presupuesto{% else %}Cancelar{% endif %}</a>
       </div>
 
-      <datalist id="editor-plates">{% for vehicle in editor.vehicles.values %}<option value="{{ vehicle.plate }}">{{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.customer_name }}</option>{% endfor %}</datalist>
+      <datalist id="editor-plates">{% for vehicle in editor.vehicles.values %}<option value="{{ vehicle.plate }}">{{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.customer_name }}</option>{% endfor %}{% for plate, previous in editor.previous_plates.items %}<option value="{{ plate }}">Patente anterior de {{ previous.plate }}</option>{% endfor %}</datalist>
       <datalist id="editor-parts">{% for part in editor.catalog %}<option value="{{ part.name }}">{{ part.sale|ars }}</option>{% endfor %}</datalist>
     </form>
     {{ editor.vehicles|json_script:"editor-vehicles" }}
+    {{ editor.previous_plates|json_script:"editor-previous-plates" }}
     {{ editor.catalog|json_script:"editor-catalog" }}
   {% endif %}
 </article>

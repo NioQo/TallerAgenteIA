@@ -66,6 +66,7 @@ def scaled(value, percent):
 def load_demo():
     from tallerweb.models import Budget, BudgetItem, CompletedWork, Vehicle, WorkItem
     from tallerweb.pdf import SIGNATURE_ENV, budget_pdf
+    from tallerweb.vehicles import reserve_plate_write, resolve_plate
 
     today = timezone.localdate()
     rng = Random(5018)
@@ -76,6 +77,7 @@ def load_demo():
     written_pdfs = []
     try:
         with transaction.atomic(), patch.dict(os.environ, {SIGNATURE_ENV: ""}):
+            reserve_plate_write()
             existing = Budget.objects.filter(number__in=DEMO_NUMBERS)
             if existing.exists():
                 if existing.filter(vehicle__plate__startswith=PLATE_PREFIX,
@@ -100,6 +102,8 @@ def load_demo():
                     if vehicle_key not in vehicles:
                         make, model = MODELS[(vehicle_index % 4) + (0 if segment == "M" else 4)]
                         plate = f"{PLATE_PREFIX}{segment}{vehicle_index + 1:02d}"
+                        if resolve_plate(plate):
+                            raise ValueError(f"La patente de demo {plate} ya está en uso; no se modificó la base.")
                         customer = (f"Municipalidad ficticia de {'Villa Horizonte' if vehicle_index % 2 else 'Puerto Claro'}"
                                     if segment == "M" else f"Particular ficticio {vehicle_index + 1:02d}")
                         vehicle = Vehicle.objects.create(

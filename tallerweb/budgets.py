@@ -10,23 +10,22 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 
-from tallerweb import part_ops
+from tallerweb import part_ops, vehicles
 from tallerweb.models import OBSERVATION_MAX_LENGTH, Budget, BudgetItem, Vehicle, normalize_plate
 from tallerweb.pdf import budget_pdf
+from tallerweb.vehicles import VEHICLE_LIMITS, validate_cuit
 
 CENT = Decimal("0.01")
 MAX_AMOUNT = Decimal("9999999999.99")
-REQUIRED_VEHICLE_FIELDS = ("plate", "make", "model", "customer_type", "customer_name", "customer_phone")
-OPTIONAL_VEHICLE_FIELDS = ("color", "customer_address", "customer_cuit")
-REQUIRED_VEHICLE_LIMITS = {"plate": 20, "make": 100, "model": 100, "customer_name": 200, "customer_phone": 50}
-OPTIONAL_VEHICLE_LIMITS = {"color": 50, "customer_address": 300, "customer_cuit": 13}
+REQUIRED_VEHICLE_FIELDS = tuple(field for field, _, required in vehicles.VEHICLE_FIELDS if required)
+OPTIONAL_VEHICLE_FIELDS = tuple(field for field, _, required in vehicles.VEHICLE_FIELDS if not required)
 # Registered data the operator may change while issuing. The plate is never
 # changed here: that is editing the vehicle, not issuing a budget.
-UPDATABLE_VEHICLE_FIELDS = ("make", "model", "customer_type", "customer_name", "customer_phone",
-                            *OPTIONAL_VEHICLE_FIELDS)
+UPDATABLE_VEHICLE_FIELDS = (*REQUIRED_VEHICLE_FIELDS[1:], *OPTIONAL_VEHICLE_FIELDS)
 # Keys of the issuing data that are not Budget fields.
 NON_BUDGET_KEYS = {"items", "vehicle_data", "ai_source_draft", "optional_vehicle_updates",
-                   "optional_replacement_confirmed", "labor_only", "vehicle_updates"}
+                   "optional_replacement_confirmed", "labor_only", "vehicle_updates", "released_previous_plate_id",
+                   "require_previous_plate_choice"}
 
 
 def money(value):
@@ -80,12 +79,6 @@ def catalog_changes(items, catalog):
     return changes
 
 
-def validate_cuit(value):
-    if value and (len("".join(character for character in value if character.isdigit())) != 11
-                  or any(character not in "0123456789- " for character in value)):
-        raise ValueError("El CUIT del cliente debe tener 11 dígitos.")
-
-
 def _validate_vehicle_updates(updates):
     if not isinstance(updates, dict):
         raise ValueError("Los datos del vehículo o del cliente no son válidos.")
@@ -96,14 +89,14 @@ def _validate_vehicle_updates(updates):
             raise ValueError("Los datos del vehículo o del cliente no son válidos.")
         value = value.strip()
         if field in OPTIONAL_VEHICLE_FIELDS:
-            if len(value) > OPTIONAL_VEHICLE_LIMITS[field]:
+            if len(value) > VEHICLE_LIMITS[field]:
                 raise ValueError("Los datos opcionales del vehículo o cliente no son válidos.")
             if field == "customer_cuit":
                 validate_cuit(value)
         elif field == "customer_type":
             if value not in Vehicle.CustomerType.values:
                 raise ValueError("Faltan datos válidos del vehículo o del cliente.")
-        elif not value or len(value) > REQUIRED_VEHICLE_LIMITS[field]:
+        elif not value or len(value) > VEHICLE_LIMITS[field]:
             raise ValueError("Faltan datos válidos del vehículo o del cliente.")
 
 
@@ -119,8 +112,9 @@ def validate_budget_data(data):
                        for field in REQUIRED_VEHICLE_FIELDS)
                 or vehicle_data.get("customer_type") not in Vehicle.CustomerType.values):
             raise ValueError("Faltan datos válidos del vehículo o del cliente.")
-        if (any(len(vehicle_data[field].strip()) > limit for field, limit in REQUIRED_VEHICLE_LIMITS.items())
-                or not normalize_plate(vehicle_data["plate"])):
+        if (vehicles.plate_error(vehicle_data["plate"].strip())
+                or any(len(vehicle_data[field].strip()) > VEHICLE_LIMITS[field]
+                       for field in REQUIRED_VEHICLE_FIELDS[1:])):
             raise ValueError("Los datos del vehículo o del cliente exceden los límites permitidos.")
         if data.get("vehicle_updates"):
             raise ValueError("Solo se actualizan datos de un vehículo registrado.")
@@ -132,8 +126,8 @@ def validate_budget_data(data):
             field: vehicle_data[field] for field in OPTIONAL_VEHICLE_FIELDS if vehicle_data.get(field)
         })
     for field, value in optional_updates.items():
-        if (field not in OPTIONAL_VEHICLE_LIMITS or not isinstance(value, str)
-                or len(value.strip()) > OPTIONAL_VEHICLE_LIMITS[field]):
+        if (field not in OPTIONAL_VEHICLE_FIELDS or not isinstance(value, str)
+                or len(value.strip()) > VEHICLE_LIMITS[field]):
             raise ValueError("Los datos opcionales del vehículo o cliente no son válidos.")
         if field == "customer_cuit":
             validate_cuit(value)
@@ -241,34 +235,45 @@ def _resolve_vehicle(data):
     """Return the registered vehicle, registering it from vehicle_data if needed."""
     vehicle = data.get("vehicle")
     if vehicle is not None:
-        return vehicle
+        return Vehicle.objects.get(pk=vehicle.pk)
     vehicle_data = data.get("vehicle_data")
     if not vehicle_data:
         raise ValueError("Faltan los datos obligatorios del vehículo.")
-    normalized = normalize_plate(vehicle_data["plate"])
-    vehicle, created = Vehicle.objects.get_or_create(
-        normalized_plate=normalized,
-        defaults={**vehicle_data, "normalized_plate": normalized},
+    vehicle, created = vehicles.register_vehicle(
+        vehicle_data, released_previous_plate_id=data.get("released_previous_plate_id"),
+        use_previous=not data.get("require_previous_plate_choice"),
     )
     if not created and any(
         getattr(vehicle, field) != vehicle_data[field] for field in REQUIRED_VEHICLE_FIELDS if field != "plate"
     ):
-        raise ValueError("La patente ya está registrada con datos diferentes.")
+        raise vehicles.PlateConflict("La patente ya está registrada con datos diferentes.")
     return vehicle
+
+
+def _use_current_ai_plate(data, vehicle):
+    """An AI draft may have been prepared before the registered vehicle was edited."""
+    source = data.get("ai_source_draft") or {}
+    plate = source.get("plate")
+    if vehicle and plate and normalize_plate(plate) != vehicle.normalized_plate:
+        match = vehicles.resolve_plate(plate)
+        if match and match.vehicle.pk == vehicle.pk:
+            return {**data, "ai_source_draft": {**source, "plate": vehicle.plate}}
+    return data
 
 
 def issue_budget(data):
     """Issue a new budget (version 1). Replaying a confirmation key returns the same budget."""
-    data = validate_budget_data(data)
     try:
         with transaction.atomic():
+            vehicles.reserve_plate_write()
             existing = Budget.objects.filter(confirmation_key=data["confirmation_key"]).first()
             if existing:
                 return existing
+            data = validate_budget_data(_use_current_ai_plate(data, data.get("vehicle")))
             vehicle = _resolve_vehicle(data)
             update_vehicle_data(vehicle, data.get("vehicle_updates") or {})
             optional_updates = data.get("optional_vehicle_updates") or {}
-            if data.get("vehicle_data"):
+            if data.get("vehicle_data") and normalize_plate(data["vehicle_data"]["plate"]) == vehicle.normalized_plate:
                 optional_updates = {
                     **optional_updates,
                     **{field: data["vehicle_data"][field]
@@ -307,8 +312,9 @@ def issue_revision(original_id, data):
     The new version gets its own number and PDF; the original stays as history.
     """
     with transaction.atomic():
+        vehicles.reserve_plate_write()
         original = Budget.objects.select_for_update().get(pk=original_id)
-        data = validate_budget_data({**data, "vehicle": original.vehicle})
+        data = validate_budget_data(_use_current_ai_plate({**data, "vehicle": original.vehicle}, original.vehicle))
         check_revision_available(original)
         update_vehicle_data(original.vehicle, data.get("vehicle_updates") or {})
         apply_optional_vehicle_updates(

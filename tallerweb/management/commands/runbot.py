@@ -13,7 +13,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
 
 from tallerweb.models import OBSERVATION_MAX_LENGTH, Budget, BudgetDraft, Vehicle, normalize_plate
-from tallerweb import part_ops
+from tallerweb import part_ops, vehicles
 # Issuing lives in tallerweb.budgets, shared with the web; the bot keeps these names.
 from tallerweb.budgets import (budget_total, format_money, issue_budget, issue_revision, money,
                                update_catalog_prices, validate_budget_data)
@@ -70,19 +70,106 @@ async def offer_draft_actions(message):
     return True
 
 
-@sync_to_async
-def find_vehicle(normalized_plate):
-    return Vehicle.objects.filter(normalized_plate=normalized_plate).first()
+resolve_plate = sync_to_async(vehicles.resolve_plate)
+register_vehicle = sync_to_async(vehicles.register_vehicle)
 
 
-@sync_to_async
-def save_vehicle(data):
-    return Vehicle.objects.create(**data)
+async def find_vehicle(plate):
+    match = await resolve_plate(plate)
+    return match.vehicle if match and not match.previous_id else None
 
 
-@sync_to_async
-def get_vehicle(normalized_plate):
-    return Vehicle.objects.get(normalized_plate=normalized_plate)
+async def ask_previous_plate(message, context, flow, plate, match):
+    key = uuid.uuid4().hex
+    context.user_data["previous_plate_choice"] = (key, flow, plate, match.previous_id)
+    await message.reply_text(match.question, reply_markup=InlineKeyboardMarkup([[
+        InlineKeyboardButton("Es ese vehículo", callback_data=f"plate:{key}:same"),
+        InlineKeyboardButton("Es otro auto", callback_data=f"plate:{key}:other"),
+    ]]))
+
+
+async def resolve_ai_vehicle(message, context, draft, flow="ai"):
+    if draft.get("confirmed_vehicle_id"):
+        try:
+            vehicle = await get_budget_vehicle(draft["confirmed_vehicle_id"])
+        except Vehicle.DoesNotExist:
+            await message.reply_text("El vehículo elegido ya no está registrado. Indica de nuevo qué patente quieres usar.")
+            return None, True
+        draft["plate"] = vehicle.plate
+        return vehicle, False
+    if not draft.get("plate"):
+        return None, False
+    match = await resolve_plate(draft["plate"])
+    released_id = draft.get("released_previous_plate_id")
+    if match and match.previous_id and match.previous_id != released_id:
+        await ask_previous_plate(message, context, flow, draft["plate"], match)
+        return None, True
+    if released_id and (not match or not match.previous_id):
+        await message.reply_text("La patente cambió desde que la consultaste. Indica de nuevo qué patente quieres usar.")
+        return None, True
+    return (match.vehicle if match and not match.previous_id else None), False
+
+
+async def previous_plate_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    await query.answer()
+    if not is_authorized(update):
+        await query.edit_message_text("Esta cuenta no está autorizada para operar el taller.")
+        return
+    _, key, choice = query.data.split(":")
+    pending = context.user_data.get("previous_plate_choice")
+    if not pending or pending[0] != key:
+        await query.edit_message_text("Esta pregunta ya no está disponible.")
+        return
+    _, flow, plate, previous_id = context.user_data.pop("previous_plate_choice")
+    match = await resolve_plate(plate)
+    if not match or match.previous_id != previous_id:
+        await query.edit_message_text(vehicles.STALE_PLATE_CHOICE)
+        return
+    same = choice == "same"
+    vehicle = match.vehicle
+    if flow == "vehicle":
+        if same:
+            context.user_data.clear()
+            await query.edit_message_text(format_vehicle(vehicle, "Vehículo existente recuperado."))
+        else:
+            context.user_data.update(plate=plate, released_previous_plate_id=previous_id, vehicle_step=MAKE)
+            await query.edit_message_text("Escribe la marca del otro vehículo.")
+    elif flow == "budget":
+        draft = context.user_data["budget"]
+        if same:
+            draft.pop("vehicle_data", None)
+            draft["vehicle"] = vehicle
+        else:
+            draft.setdefault("vehicle_data", {})["plate"] = plate
+            draft["released_previous_plate_id"] = previous_id
+        await query.edit_message_text(f"Vehículo: {vehicle.plate}." if same else "Se registrará otro vehículo al confirmar.")
+        await advance_budget_vehicle(query.message, context, draft)
+    else:
+        draft = context.user_data.get("ai_budget")
+        if not draft or normalize_plate(draft.get("plate") or "") != match.normalized_plate:
+            await query.edit_message_text("Esta pregunta ya no está disponible.")
+            return
+        if not same and draft.get("revision_of"):
+            await query.edit_message_text("Una corrección conserva su vehículo. Usa /cancelar y crea otro presupuesto.")
+            return
+        if same:
+            draft.pop("released_previous_plate_id", None)
+            draft["confirmed_vehicle_id"] = vehicle.pk
+            draft["plate"] = vehicle.plate
+            for field, _, required in vehicles.VEHICLE_FIELDS[1:]:
+                if required and not draft.get(field):
+                    draft[field] = getattr(vehicle, field)
+        else:
+            draft.pop("confirmed_vehicle_id", None)
+            draft["released_previous_plate_id"] = previous_id
+        await save_active_draft(draft)
+        await query.edit_message_text(f"Se usará el vehículo {vehicle.plate}." if same
+                                      else "Se registrará otro vehículo al confirmar.")
+        if flow == "ai-guided":
+            await start_budget(update, context)
+        else:
+            await proceed_with_ai_budget(update, context, query.message, draft)
 
 
 @sync_to_async
@@ -141,46 +228,39 @@ async def start_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         return
     # An explicitly resumed AI draft may now enter the guided confirmation flow.
     ai_draft = context.user_data.get("ai_budget")
+    vehicle = None
     resumed_ai_draft = bool(ai_draft)
     if not resumed_ai_draft and await offer_draft_actions(update.effective_message):
         return
     if ai_draft:
+        vehicle, waiting_for_plate = await resolve_ai_vehicle(update.effective_message, context, ai_draft, "ai-guided")
+        if waiting_for_plate:
+            return
         checked = validate_candidate(ai_draft)
-        if checked.get("plate"):
-            optional_vehicle = await find_vehicle(normalize_plate(checked["plate"]))
-            if optional_vehicle:
-                conflicts = {
-                    field: checked[field] for field in ("color", "customer_address", "customer_cuit")
-                    if checked.get(field) and getattr(optional_vehicle, field)
-                    and checked[field] != getattr(optional_vehicle, field)
-                }
-                if conflicts and not checked.get("optional_replacement_confirmed"):
-                    context.user_data["ai_budget"] = checked
-                    context.user_data["optional_replacement_vehicle"] = optional_vehicle.pk
-                    labels = {"color": "color", "customer_address": "dirección", "customer_cuit": "CUIT"}
-                    lines = ["Ya hay datos opcionales distintos registrados:"]
-                    lines.extend(
-                        f"{labels[field]}: {getattr(optional_vehicle, field)} → {value}"
-                        for field, value in conflicts.items()
-                    )
-                    await update.effective_message.reply_text(
-                        "\n".join(lines) + "\n¿Deseas reemplazarlos?",
-                        reply_markup=InlineKeyboardMarkup([[
-                            InlineKeyboardButton("Reemplazar", callback_data="optional:replace"),
-                            InlineKeyboardButton("Conservar registrados", callback_data="optional:keep"),
-                        ]]),
-                    )
-                    return
-        if checked.get("plate"):
-            existing_vehicle = await find_vehicle(normalize_plate(checked["plate"]))
-            if existing_vehicle:
-                fields = ("make", "model", "customer_type", "customer_name", "customer_phone")
-                if any(checked.get(field) and checked[field] != getattr(existing_vehicle, field) for field in fields):
-                    checked.setdefault("uncertainties", []).append(
-                        "Los datos del cliente o vehículo contradicen el registro; confirma o corrige explícitamente."
-                    )
-        required = ("plate", "make", "model", "customer_type", "customer_name", "customer_phone",
-                    "description", "labor_amount")
+        if vehicle:
+            conflicts = {
+                field: checked[field] for field in ("color", "customer_address", "customer_cuit")
+                if checked.get(field) and getattr(vehicle, field) and checked[field] != getattr(vehicle, field)
+            }
+            if conflicts and not checked.get("optional_replacement_confirmed"):
+                context.user_data["ai_budget"] = checked
+                context.user_data["optional_replacement_vehicle"] = vehicle.pk
+                labels = {"color": "color", "customer_address": "dirección", "customer_cuit": "CUIT"}
+                lines = ["Ya hay datos opcionales distintos registrados:"]
+                lines.extend(f"{labels[field]}: {getattr(vehicle, field)} → {value}" for field, value in conflicts.items())
+                await update.effective_message.reply_text(
+                    "\n".join(lines) + "\n¿Deseas reemplazarlos?",
+                    reply_markup=InlineKeyboardMarkup([[
+                        InlineKeyboardButton("Reemplazar", callback_data="optional:replace"),
+                        InlineKeyboardButton("Conservar registrados", callback_data="optional:keep"),
+                    ]]),
+                )
+                return
+            fields = ("make", "model", "customer_type", "customer_name", "customer_phone")
+            if any(checked.get(field) and checked[field] != getattr(vehicle, field) for field in fields):
+                checked.setdefault("uncertainties", []).append(
+                    "Los datos del cliente o vehículo contradicen el registro; confirma o corrige explícitamente."
+                )
         invalid_items = any(not item.get("description", "").strip() or not item.get("quantity")
                             or item.get("unit_price") is None for item in checked.get("items", []))
         if invalid_items or (not checked.get("items") and not checked.get("labor_only")
@@ -190,9 +270,8 @@ async def start_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
             return
         ai_draft = checked
     context.user_data.clear()
-    guided_draft = {"items": [], "confirmation_key": str(uuid.uuid4())}
+    guided_draft = {"items": [], "confirmation_key": str(uuid.uuid4()), "require_previous_plate_choice": True}
     if ai_draft:
-        vehicle = await find_vehicle(normalize_plate(ai_draft.get("plate", ""))) if ai_draft.get("plate") else None
         candidate_vehicle = None
         if not vehicle:
             candidate_vehicle = {key: ai_draft[key] for key in (
@@ -235,6 +314,8 @@ async def start_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
                 ],
             })
         guided_draft["ai_source_draft"] = ai_draft
+        if ai_draft.get("released_previous_plate_id"):
+            guided_draft["released_previous_plate_id"] = ai_draft["released_previous_plate_id"]
         if ai_draft.get("revision_of"):
             guided_draft["revision_of"] = ai_draft["revision_of"]
         guided_draft["labor_only"] = bool(ai_draft.get("labor_only"))
@@ -242,32 +323,40 @@ async def start_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     context.user_data["budget"] = guided_draft
     context.user_data["budget"]["from_ai_draft"] = resumed_ai_draft
     if guided_draft.get("vehicle") or guided_draft.get("vehicle_data"):
-        context.user_data["budget_step"] = None
-        vehicle_data = guided_draft.get("vehicle_data") or {}
-        missing_vehicle = next((field for field in ("plate", "make", "model", "customer_type", "customer_name", "customer_phone")
-                                if not vehicle_data.get(field)), None) if not guided_draft.get("vehicle") else None
-        if missing_vehicle:
-            guided_draft["vehicle_field"] = missing_vehicle
-            context.user_data["budget_step"] = BUDGET_VEHICLE
-            prompts = {"plate": "Escribe la patente del vehículo.", "make": "Escribe la marca del vehículo.",
-                       "model": "Escribe el modelo del vehículo.", "customer_type": "Indica tipo de cliente: Municipalidad o particular.",
-                       "customer_name": "Escribe el nombre del cliente.", "customer_phone": "Escribe el teléfono del cliente."}
-            await update.effective_message.reply_text(prompts[missing_vehicle])
-            return
-        if not guided_draft.get("description"):
-            context.user_data["budget_step"] = BUDGET_DESCRIPTION
-            await update.effective_message.reply_text("Escribe la descripción del trabajo.")
-        elif not guided_draft.get("items") and not ai_draft.get("labor_only"):
-            context.user_data["budget_step"] = BUDGET_ITEM_NAME
-            await update.effective_message.reply_text("Escribe el nombre del primer repuesto, o usa /listo si es solo mano de obra.")
-        elif guided_draft.get("labor_amount") is None:
-            context.user_data["budget_step"] = BUDGET_LABOR
-            await update.effective_message.reply_text("Escribe el importe total de mano de obra en ARS.")
-        else:
-            await show_budget_summary(update.effective_message, guided_draft)
+        await advance_budget_vehicle(update.effective_message, context, guided_draft)
     else:
         context.user_data["budget_step"] = BUDGET_VEHICLE
         await update.effective_message.reply_text("Escribe la patente del vehículo para el presupuesto. Usa /cancelar para salir.")
+
+
+BUDGET_VEHICLE_PROMPTS = {
+    "plate": "Escribe la patente del vehículo.", "make": "Escribe la marca del vehículo.",
+    "model": "Escribe el modelo del vehículo.", "customer_type": "Indica tipo de cliente: Municipalidad o particular.",
+    "customer_name": "Escribe el nombre del cliente.", "customer_phone": "Escribe el teléfono del cliente.",
+}
+
+
+async def advance_budget_vehicle(message, context, draft):
+    vehicle_data = draft.get("vehicle_data") or {}
+    missing = next((field for field in BUDGET_VEHICLE_PROMPTS if not vehicle_data.get(field)), None)
+    if not draft.get("vehicle") and missing:
+        draft["vehicle_field"] = missing
+        context.user_data["budget_step"] = BUDGET_VEHICLE
+        await message.reply_text(BUDGET_VEHICLE_PROMPTS[missing])
+        return
+    draft.pop("vehicle_field", None)
+    if not draft.get("description"):
+        context.user_data["budget_step"] = BUDGET_DESCRIPTION
+        await message.reply_text("Escribe la descripción del trabajo.")
+    elif not draft.get("items") and not draft.get("labor_only"):
+        context.user_data["budget_step"] = BUDGET_ITEM_NAME
+        await message.reply_text("Escribe el nombre del primer repuesto o usa /listo si es solo mano de obra.")
+    elif draft.get("labor_amount") is None:
+        context.user_data["budget_step"] = BUDGET_LABOR
+        await message.reply_text("Escribe el importe total de mano de obra en ARS.")
+    else:
+        context.user_data["budget_step"] = None
+        await show_budget_summary(message, draft)
 
 
 async def start_revision(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -393,6 +482,8 @@ async def budget_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
             data = {
                 "confirmation_key": key, "vehicle": draft.get("vehicle"),
                 "vehicle_data": draft.get("vehicle_data"), "description": draft.get("description"),
+                "released_previous_plate_id": draft.get("released_previous_plate_id"),
+                "require_previous_plate_choice": draft.get("require_previous_plate_choice", False),
                 "labor_amount": draft.get("labor_amount"),
                 "labor_observation": draft.get("labor_observation"),
                 "items": draft.get("items"),
@@ -400,11 +491,14 @@ async def budget_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
                 "optional_vehicle_updates": draft.get("optional_vehicle_updates", {}),
                 "optional_replacement_confirmed": draft.get("optional_replacement_confirmed", False),
             }
-            data = validate_budget_data(data)
             if draft.get("revision_of"):
                 budget = await save_budget_revision(draft["revision_of"], data)
             else:
                 budget = await save_budget(data)
+        except vehicles.PlateConflict as error:
+            await query.edit_message_text(f"No se confirmó: {error} Usa /presupuesto para volver a empezar.")
+            context.user_data.clear()
+            return
         except ValueError:
             if draft.get("revision_of"):
                 await query.edit_message_text("No se creó la versión: revisa los datos y vuelve a corregirlos.")
@@ -623,8 +717,26 @@ async def collect_budget_field(update: Update, context: ContextTypes.DEFAULT_TYP
             await show_budget_summary(message, draft)
         return
     if step == BUDGET_VEHICLE:
-        if draft.get("vehicle_data") is not None:
-            field = draft.get("vehicle_field")
+        vehicle_data = draft.get("vehicle_data")
+        field = draft.get("vehicle_field", "plate")
+        if field == "plate":
+            context.user_data.pop("previous_plate_choice", None)
+            if error := vehicles.plate_error(value):
+                await message.reply_text(error)
+                return
+            match = await resolve_plate(value)
+            if match and match.previous_id:
+                await ask_previous_plate(message, context, "budget", value, match)
+                return
+            if match:
+                draft["vehicle"] = match.vehicle
+                draft.pop("vehicle_data", None)
+            elif vehicle_data is not None:
+                vehicle_data["plate"] = normalize_plate(value)
+            else:
+                await message.reply_text("No encuentro esa patente. Registra primero el vehículo con /vehiculo.")
+                return
+        else:
             if field == "customer_type":
                 choices = {"municipalidad": Vehicle.CustomerType.MUNICIPALITY,
                            "particular": Vehicle.CustomerType.PRIVATE}
@@ -632,42 +744,13 @@ async def collect_budget_field(update: Update, context: ContextTypes.DEFAULT_TYP
                 if answer not in choices:
                     await message.reply_text("Indica Municipalidad o Particular para continuar.")
                     return
-                draft["vehicle_data"][field] = choices[answer]
+                vehicle_data[field] = choices[answer]
             else:
                 if not value:
                     await message.reply_text("El dato es obligatorio. Inténtalo de nuevo.")
                     return
-                draft["vehicle_data"][field] = normalize_plate(value) if field == "plate" else value
-            next_field = next((name for name in ("plate", "make", "model", "customer_type", "customer_name", "customer_phone")
-                               if not draft["vehicle_data"].get(name)), None)
-            if next_field:
-                draft["vehicle_field"] = next_field
-                prompts = {"plate": "Escribe la patente del vehículo.", "make": "Escribe la marca del vehículo.",
-                           "model": "Escribe el modelo del vehículo.", "customer_type": "Indica tipo de cliente: Municipalidad o particular.",
-                           "customer_name": "Escribe el nombre del cliente.", "customer_phone": "Escribe el teléfono del cliente."}
-                await message.reply_text(prompts[next_field])
-                return
-            draft.pop("vehicle_field", None)
-            if not draft.get("description"):
-                context.user_data["budget_step"] = BUDGET_DESCRIPTION
-                await message.reply_text("Escribe la descripción del trabajo.")
-            elif not draft.get("items") and not draft.get("labor_only"):
-                context.user_data["budget_step"] = BUDGET_ITEM_NAME
-                await message.reply_text("Escribe el nombre del primer repuesto o usa /listo si es solo mano de obra.")
-            elif draft.get("labor_amount") is None:
-                context.user_data["budget_step"] = BUDGET_LABOR
-                await message.reply_text("Escribe el importe total de mano de obra en ARS.")
-            else:
-                context.user_data["budget_step"] = None
-                await show_budget_summary(message, draft)
-            return
-        vehicle = await find_vehicle(normalize_plate(value))
-        if not vehicle:
-            await message.reply_text("No encuentro esa patente. Registra primero el vehículo con /vehiculo.")
-            return
-        draft["vehicle"] = vehicle
-        context.user_data["budget_step"] = BUDGET_DESCRIPTION
-        await message.reply_text("Escribe la descripción del trabajo.")
+                vehicle_data[field] = value
+        await advance_budget_vehicle(message, context, draft)
         return
     if step == BUDGET_ITEM_QUANTITY:
         if not value.isdigit() or int(value) <= 0:
@@ -779,17 +862,27 @@ async def choose_customer_type(update: Update, context: ContextTypes.DEFAULT_TYP
     await query.edit_message_text("Escribe el nombre del cliente.")
 
 
-async def persist_guided_vehicle(context):
+async def finish_guided_vehicle(reply, context, success):
     keys = ("plate", "make", "model", "color", "customer_type", "customer_name",
             "customer_phone", "customer_address", "customer_cuit")
     try:
-        vehicle = await save_vehicle({key: context.user_data[key] for key in keys if key in context.user_data})
-        recovered = False
+        vehicle, created = await register_vehicle(
+            {key: context.user_data[key] for key in keys if key in context.user_data},
+            released_previous_plate_id=context.user_data.get("released_previous_plate_id"),
+        )
+    except vehicles.PlateConflict as error:
+        context.user_data.clear()
+        context.user_data["vehicle_step"] = PLATE
+        await reply(str(error))
+        return
     except IntegrityError:
-        vehicle = await get_vehicle(normalize_plate(context.user_data["plate"]))
-        recovered = True
+        match = await resolve_plate(context.user_data["plate"])
+        if not match:
+            raise
+        vehicle, created = match.vehicle, False
     context.user_data.clear()
-    return vehicle, recovered
+    await reply(format_vehicle(vehicle, success if created else
+                               "La patente ya estaba registrada; recuperé el vehículo existente."))
 
 
 async def skip_optional_vehicle_field(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -801,10 +894,7 @@ async def skip_optional_vehicle_field(update: Update, context: ContextTypes.DEFA
     await query.answer()
     step = context.user_data.get("vehicle_step")
     if step == COLOR and context.user_data.get("customer_suggestion_accepted"):
-        vehicle, recovered = await persist_guided_vehicle(context)
-        message = "La patente ya estaba registrada; recuperé el vehículo existente." if recovered else \
-            "Vehículo registrado con los datos aceptados del cliente."
-        await query.edit_message_text(format_vehicle(vehicle, message))
+        await finish_guided_vehicle(query.edit_message_text, context, "Vehículo registrado con los datos aceptados del cliente.")
         return
     next_step = {COLOR: CUSTOMER_ADDRESS, CUSTOMER_ADDRESS: CUSTOMER_CUIT}.get(step)
     if next_step:
@@ -818,10 +908,7 @@ async def skip_optional_vehicle_field(update: Update, context: ContextTypes.DEFA
     if step != CUSTOMER_CUIT:
         await query.edit_message_text("Esta opción ya no está disponible.")
         return
-    vehicle, recovered = await persist_guided_vehicle(context)
-    message = "La patente ya estaba registrada; recuperé el vehículo existente." if recovered else \
-        "Vehículo registrado correctamente."
-    await query.edit_message_text(format_vehicle(vehicle, message))
+    await finish_guided_vehicle(query.edit_message_text, context, "Vehículo registrado correctamente.")
 
 
 async def customer_suggestion_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -921,14 +1008,17 @@ async def collect_vehicle_field(update: Update, context: ContextTypes.DEFAULT_TY
         return
 
     if step == PLATE:
-        canonical = normalize_plate(value)
-        if not canonical:
-            await message.reply_text("La patente debe incluir al menos una letra o un número. Inténtalo de nuevo.")
+        context.user_data.pop("previous_plate_choice", None)
+        if error := vehicles.plate_error(value):
+            await message.reply_text(f"{error} Inténtalo de nuevo.")
             return
-        existing = await find_vehicle(canonical)
-        if existing:
+        match = await resolve_plate(value)
+        if match and match.previous_id:
+            await ask_previous_plate(message, context, "vehicle", value, match)
+            return
+        if match:
             context.user_data.clear()
-            await message.reply_text(format_vehicle(existing, "Vehículo existente recuperado; no se creó otro registro."))
+            await message.reply_text(format_vehicle(match.vehicle, "Vehículo existente recuperado; no se creó otro registro."))
             return
         context.user_data["plate"] = value
         context.user_data["vehicle_step"] = MAKE
@@ -982,20 +1072,19 @@ async def collect_vehicle_field(update: Update, context: ContextTypes.DEFAULT_TY
         field = {COLOR: "color", CUSTOMER_ADDRESS: "customer_address", CUSTOMER_CUIT: "customer_cuit"}[step]
         if value != "/omitir":
             limit = {COLOR: 50, CUSTOMER_ADDRESS: 300, CUSTOMER_CUIT: 13}[step]
-            if len(value) > limit or (step == CUSTOMER_CUIT and (
-                    len("".join(character for character in value if character.isdigit())) != 11
-                    or any(character not in "0123456789- " for character in value))):
-                await message.reply_text(
-                    "El CUIT debe tener 11 dígitos." if step == CUSTOMER_CUIT
-                    else f"El dato debe tener como máximo {limit} caracteres."
-                )
+            if len(value) > limit:
+                await message.reply_text("El CUIT debe tener 11 dígitos." if step == CUSTOMER_CUIT
+                                         else f"El dato debe tener como máximo {limit} caracteres.")
                 return
+            if step == CUSTOMER_CUIT:
+                try:
+                    vehicles.validate_cuit(value)
+                except ValueError:
+                    await message.reply_text("El CUIT debe tener 11 dígitos.")
+                    return
             context.user_data[field] = value
         if step == COLOR and context.user_data.get("customer_suggestion_accepted"):
-            vehicle, recovered = await persist_guided_vehicle(context)
-            result = "La patente ya estaba registrada; recuperé el vehículo existente." if recovered else \
-                "Vehículo registrado con los datos aceptados del cliente."
-            await message.reply_text(format_vehicle(vehicle, result))
+            await finish_guided_vehicle(message.reply_text, context, "Vehículo registrado con los datos aceptados del cliente.")
             return
         next_step = {COLOR: CUSTOMER_ADDRESS, CUSTOMER_ADDRESS: CUSTOMER_CUIT}.get(step)
         if next_step is not None:
@@ -1006,22 +1095,17 @@ async def collect_vehicle_field(update: Update, context: ContextTypes.DEFAULT_TY
                 reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("Omitir", callback_data="vehicle:skip")]]),
             )
             return
-        vehicle, recovered = await persist_guided_vehicle(context)
-        result = "La patente ya estaba registrada; recuperé el vehículo existente." if recovered else \
-            "Vehículo registrado correctamente."
-        await message.reply_text(format_vehicle(vehicle, result))
+        await finish_guided_vehicle(message.reply_text, context, "Vehículo registrado correctamente.")
 
 
 @sync_to_async
 def registered_plate_in(text):
     """Return the first word of the text that is the plate of a registered vehicle, else None."""
-    words = re.findall(r"[A-Za-z0-9-]{4,12}", text)
-    by_normalized = {}
-    for word in words:
-        by_normalized.setdefault(normalize_plate(word), word)
-    matches = set(Vehicle.objects.filter(normalized_plate__in=list(by_normalized))
-                  .values_list("normalized_plate", flat=True))
-    return next((normalized for normalized in by_normalized if normalized in matches), None)
+    words = re.findall(
+        r"(?<![A-Z0-9-])(?:[A-Z]{2}[ -]?\d{3}[ -]?[A-Z]{2}|[A-Z]{3}[ -]?\d{3}|[A-Z0-9-]{4,20})(?![A-Z0-9-])",
+        text, re.IGNORECASE,
+    )
+    return vehicles.first_registered_plate(words)
 
 
 async def fill_registered_plate(candidate, text):
@@ -1031,8 +1115,10 @@ async def fill_registered_plate(candidate, text):
     normalized = await registered_plate_in(text)
     if normalized is None:
         return candidate
-    vehicle = await find_vehicle(normalized)
-    candidate = {**candidate, "plate": vehicle.plate}
+    match = await resolve_plate(normalized)
+    if not match:
+        return candidate
+    candidate = {**candidate, "plate": normalized if match.previous_id else match.vehicle.plate}
     if normalize_plate(str(candidate.get("description") or "")) == normalized:
         candidate["description"] = None
     return candidate
@@ -1062,21 +1148,36 @@ async def collect_ai_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) 
         await handle_part_intent(message, context, intent)
         return
     candidate = await fill_registered_plate(candidate, message.text or "")
+    context.user_data.pop("previous_plate_choice", None)
+    if candidate.get("plate"):
+        if normalize_plate(candidate["plate"]) != normalize_plate(draft.get("plate") or ""):
+            draft.pop("confirmed_vehicle_id", None)
+        if draft.get("released_previous_plate_id"):
+            match = await resolve_plate(candidate["plate"])
+            if not match or match.previous_id != draft["released_previous_plate_id"]:
+                draft.pop("released_previous_plate_id", None)
     draft = merge_correction(draft, candidate)
     context.user_data["ai_budget"] = draft
     await save_active_draft(draft)
-    if await offer_ai_customer_suggestion(message, context, draft):
+    _, waiting_for_plate = await resolve_ai_vehicle(message, context, draft)
+    if waiting_for_plate:
         return
-    await continue_ai_budget(update, context, message, draft)
+    await proceed_with_ai_budget(update, context, message, draft)
+
+
+async def proceed_with_ai_budget(update, context, message, draft):
+    if not await offer_ai_customer_suggestion(message, context, draft):
+        await continue_ai_budget(update, context, message, draft)
 
 
 SUGGESTED_CUSTOMER_FIELDS = ("customer_type", "customer_phone", "customer_address", "customer_cuit")
 
 
 @sync_to_async
-def find_customer_suggestions(plate, customer_name):
+def find_customer_suggestions(plate, customer_name, *, released_previous_plate_id=None):
     """Distinct data sets of registered customers with this name; empty when the plate is already registered."""
-    if Vehicle.objects.filter(normalized_plate=normalize_plate(plate)).exists():
+    match = vehicles.resolve_plate(plate)
+    if match and not (match.previous_id and match.previous_id == released_previous_plate_id):
         return []
     options = []
     for vehicle in Vehicle.objects.filter(customer_name__iexact=customer_name).order_by("pk"):
@@ -1092,7 +1193,10 @@ async def offer_ai_customer_suggestion(message, context, draft):
     name = (draft.get("customer_name") or "").strip()
     if not draft.get("plate") or not name or draft.get("customer_suggestion_for") == name.casefold():
         return False
-    options = [option for option in await find_customer_suggestions(draft["plate"], name)
+    suggestions = await find_customer_suggestions(
+        draft["plate"], name, released_previous_plate_id=draft.get("released_previous_plate_id"),
+    )
+    options = [option for option in suggestions
                if any(option[field] and not draft.get(field) for field in SUGGESTED_CUSTOMER_FIELDS)]
     if not options:
         return False
@@ -1225,6 +1329,7 @@ async def draft_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     if action == "discard":
         await delete_active_draft()
         context.user_data.pop("ai_budget", None)
+        context.user_data.pop("previous_plate_choice", None)
         await query.edit_message_text("Borrador descartado y eliminado.")
     elif action == "continue":
         draft = await get_active_draft()
@@ -1234,7 +1339,9 @@ async def draft_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         context.user_data.clear()
         context.user_data["ai_budget"] = draft
         await query.edit_message_text("Borrador recuperado. Responde las preguntas pendientes o envía una corrección.")
-        await show_ai_budget_draft(query.message, draft)
+        _, waiting_for_plate = await resolve_ai_vehicle(query.message, context, draft)
+        if not waiting_for_plate:
+            await show_ai_budget_draft(query.message, draft)
 
 
 @sync_to_async
@@ -1272,12 +1379,13 @@ async def optional_data_callback(update: Update, context: ContextTypes.DEFAULT_T
 
 async def show_ai_budget_draft(message, draft):
     """Show draft/missing fields only; never create a vehicle, catalog row, or budget here."""
-    from tallerweb.models import normalize_plate
-
     draft.update(validate_candidate(draft))
 
     if draft.get("plate"):
-        vehicle = await find_vehicle(normalize_plate(draft["plate"]))
+        if draft.get("confirmed_vehicle_id"):
+            vehicle = await get_budget_vehicle(draft["confirmed_vehicle_id"])
+        else:
+            vehicle = await find_vehicle(draft["plate"])
         if vehicle:
             known = {"make": vehicle.make, "model": vehicle.model, "customer_type": vehicle.customer_type,
                      "customer_name": vehicle.customer_name, "customer_phone": vehicle.customer_phone,
@@ -1286,7 +1394,7 @@ async def show_ai_budget_draft(message, draft):
             for key, value in known.items():
                 if draft.get(key) and draft[key] != value:
                     draft.setdefault("uncertainties", []).append(f"{key}: el vehículo registrado tiene otro dato; confirma o corrige.")
-                elif not draft.get(key):
+                elif value and not draft.get(key):
                     draft[key] = value
 
     missing = []
@@ -1829,6 +1937,7 @@ class Command(BaseCommand):
         application.add_handler(CallbackQueryHandler(customer_suggestion_callback, pattern=r"^customer-suggestion:"))
         application.add_handler(CallbackQueryHandler(ai_customer_suggestion_callback, pattern=r"^ai-customer:"))
         application.add_handler(CallbackQueryHandler(skip_optional_vehicle_field, pattern=r"^vehicle:skip$"))
+        application.add_handler(CallbackQueryHandler(previous_plate_callback, pattern=r"^plate:[0-9a-f]{32}:(same|other)$"))
         application.add_handler(CallbackQueryHandler(optional_data_callback, pattern=r"^optional:"))
         application.add_handler(CallbackQueryHandler(draft_callback, pattern=r"^draft:"))
         application.add_handler(CallbackQueryHandler(budget_callback, pattern=r"^budget:"))

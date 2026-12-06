@@ -7,7 +7,9 @@
       <p class="eyebrow"><a href="{% url 'dashboard' %}">← Volver a vehículos</a></p>
       <h1 class="page-title">{{ vehicle.plate }}</h1>
       <p class="page-intro">Historial del vehículo · {{ vehicle.make }} {{ vehicle.model }}</p>
+      <p><a class="button button-secondary" href="{% url 'vehicle_edit' vehicle.pk %}">Editar vehículo</a></p>
     </header>
+    {% if messages %}<div role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
     <section class="vehicle-facts" aria-label="Datos del vehículo"><dl>
       <dt>Marca</dt><dd>{{ vehicle.make }}</dd>
       <dt>Modelo</dt><dd>{{ vehicle.model }}</dd>
@@ -18,6 +20,17 @@
       {% if vehicle.customer_address %}<dt>Dirección</dt><dd>{{ vehicle.customer_address }}</dd>{% endif %}
       {% if vehicle.customer_cuit %}<dt>CUIT</dt><dd>{{ vehicle.customer_cuit }}</dd>{% endif %}
     </dl></section>
+    {% with previous=vehicle.previous_plates.all %}
+      {% if previous %}
+        <section aria-label="Patentes anteriores">
+          <ul class="parts-list">
+            {% for plate in previous %}
+              <li>Patente anterior: {{ plate.normalized_plate }} · {{ plate.changed_at|date:"d/m/Y" }}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    {% endwith %}
     <section class="history-section" aria-labelledby="budgets-heading">
       <h2 id="budgets-heading">Historial de presupuestos</h2>
       {% for budget in vehicle.budgets.all %}
