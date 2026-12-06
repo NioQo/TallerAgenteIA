@@ -2,21 +2,21 @@ import re
 import uuid
 from copy import deepcopy
 from datetime import timedelta
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError
 from django.utils import timezone
 from asgiref.sync import sync_to_async
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
-from django.core.files.base import ContentFile
 
-from tallerweb.models import (OBSERVATION_MAX_LENGTH, Budget, BudgetDraft, BudgetItem,
-                              PartCatalog, Vehicle, normalize_plate)
-from tallerweb.pdf import budget_pdf
+from tallerweb.models import OBSERVATION_MAX_LENGTH, Budget, BudgetDraft, Vehicle, normalize_plate
 from tallerweb import part_ops
+# Issuing lives in tallerweb.budgets, shared with the web; the bot keeps these names.
+from tallerweb.budgets import (budget_total, format_money, issue_budget, issue_revision, money,
+                               update_catalog_prices, validate_budget_data)
 from tallerweb.budget_ai import extract_budget, merge_correction, split_intent, validate_candidate
 
 
@@ -24,7 +24,6 @@ PLATE, MAKE, MODEL, CUSTOMER_TYPE, CUSTOMER_NAME, CUSTOMER_PHONE = range(6)
 COLOR, CUSTOMER_ADDRESS, CUSTOMER_CUIT = range(14, 17)
 BUDGET_VEHICLE, BUDGET_DESCRIPTION, BUDGET_ITEM_NAME, BUDGET_ITEM_QUANTITY, BUDGET_ITEM_PRICE, BUDGET_LABOR = range(6, 12)
 BUDGET_ITEM_OBSERVATION, BUDGET_LABOR_OBSERVATION = range(12, 14)
-CENT = Decimal("0.01")
 DRAFT_TTL = timedelta(days=30)
 
 
@@ -109,176 +108,7 @@ def save_catalog_price(description, price):
     return part
 
 
-def update_catalog_prices(items):
-    """Persist confirmed item prices as the latest historical catalog suggestions."""
-    for item in items:
-        exact, _ = part_ops.find_matches(item["description"])
-        part = exact[0] if exact else None
-        if part:
-            part.suggested_unit_price = item["unit_price"]
-            part.save(update_fields=["suggested_unit_price", "updated_at"])
-        else:
-            part_ops.create_part(item["description"], item["unit_price"])
-
-
-def validate_budget_data(data):
-    """Validate and deterministically total a budget before any domain write."""
-    description = data.get("description")
-    if not isinstance(description, str) or not description.strip() or len(description) > 2000:
-        raise ValueError("Falta una descripción válida del trabajo.")
-    vehicle_data = data.get("vehicle_data") or {}
-    if data.get("vehicle") is None:
-        required_vehicle_fields = ("plate", "make", "model", "customer_type", "customer_name", "customer_phone")
-        if (not isinstance(vehicle_data, dict)
-                or any(not isinstance(vehicle_data.get(field), str) or not vehicle_data[field].strip()
-                       for field in required_vehicle_fields)
-                or vehicle_data.get("customer_type") not in Vehicle.CustomerType.values):
-            raise ValueError("Faltan datos válidos del vehículo o del cliente.")
-        limits = {"plate": 20, "make": 100, "model": 100, "customer_name": 200, "customer_phone": 50}
-        if (any(len(vehicle_data[field].strip()) > limit for field, limit in limits.items())
-                or not normalize_plate(vehicle_data["plate"])):
-            raise ValueError("Los datos del vehículo o del cliente exceden los límites permitidos.")
-    optional_updates = dict(data.get("optional_vehicle_updates") or {})
-    if data.get("vehicle") is None:
-        optional_updates.update({
-            field: vehicle_data[field] for field in ("color", "customer_address", "customer_cuit")
-            if vehicle_data.get(field)
-        })
-    optional_limits = {"color": 50, "customer_address": 300, "customer_cuit": 13}
-    for field, value in optional_updates.items():
-        if field not in optional_limits or not isinstance(value, str) or len(value.strip()) > optional_limits[field]:
-            raise ValueError("Los datos opcionales del vehículo o cliente no son válidos.")
-        if field == "customer_cuit" and value and (
-                len("".join(character for character in value if character.isdigit())) != 11
-                or any(character not in "0123456789- " for character in value)):
-            raise ValueError("El CUIT del cliente debe tener 11 dígitos.")
-    source_draft = data.get("ai_source_draft")
-    if source_draft:
-        if source_draft.get("uncertainties"):
-            raise ValueError("Quedan aclaraciones pendientes en el borrador IA.")
-        vehicle = data.get("vehicle")
-        reference = vehicle if vehicle is not None else data.get("vehicle_data", {})
-        for field in ("plate", "make", "model", "customer_type", "customer_name", "customer_phone"):
-            proposed = source_draft.get(field)
-            registered = getattr(reference, field, None) if vehicle is not None else reference.get(field)
-            if proposed and registered and (normalize_plate(proposed) != normalize_plate(registered)
-                                            if field == "plate" else proposed != registered):
-                raise ValueError("El borrador IA contradice los datos del vehículo o cliente.")
-        if any(item.get("unit_price") is None for item in source_draft.get("items", [])):
-            raise ValueError("Cada repuesto del borrador IA requiere precio unitario explícito.")
-    try:
-        labor = Decimal(str(data["labor_amount"]))
-        if (not labor.is_finite() or labor < 0 or labor.as_tuple().exponent < -2
-                or labor > Decimal("9999999999.99")):
-            raise InvalidOperation
-    except (KeyError, InvalidOperation, ValueError, TypeError):
-        raise ValueError("La mano de obra debe ser válida, no negativa y tener hasta dos decimales.")
-
-    items = data.get("items")
-    if not isinstance(items, list):
-        raise ValueError("La lista de repuestos no es válida.")
-    normalized_items = []
-    total = labor
-    for item in items:
-        try:
-            item_description = item["description"]
-            quantity = item["quantity"]
-            quantity_number = Decimal(str(quantity))
-            unit_price = Decimal(str(item["unit_price"]))
-            if (not isinstance(item_description, str) or not item_description.strip()
-                    or len(item_description) > 200 or not quantity_number.is_finite()
-                    or quantity_number <= 0 or quantity_number != quantity_number.to_integral_value()
-                    or quantity_number > 2147483647 or not unit_price.is_finite() or unit_price < 0
-                    or unit_price.as_tuple().exponent < -2 or unit_price > Decimal("9999999999.99")):
-                raise InvalidOperation
-        except (KeyError, InvalidOperation, ValueError, TypeError):
-            raise ValueError("Cada repuesto requiere descripción, cantidad positiva y precio unitario válido.")
-        quantity = int(quantity_number)
-        subtotal = money(unit_price * quantity)
-        total += subtotal
-        observation = str(item.get("observation") or "").strip()
-        if len(observation) > OBSERVATION_MAX_LENGTH:
-            raise ValueError(f"La observación puede tener como máximo {OBSERVATION_MAX_LENGTH} caracteres.")
-        normalized_items.append({"description": item_description.strip(), "quantity": quantity,
-                                 "unit_price": unit_price, "subtotal": subtotal,
-                                 "observation": observation})
-    labor_observation = str(data.get("labor_observation") or "").strip()
-    if len(labor_observation) > OBSERVATION_MAX_LENGTH:
-        raise ValueError(f"La observación puede tener como máximo {OBSERVATION_MAX_LENGTH} caracteres.")
-    if total > Decimal("9999999999.99"):
-        raise ValueError("El total está fuera del rango permitido.")
-    result = dict(data)
-    result.update({"description": description.strip(), "labor_amount": labor,
-                   "labor_observation": labor_observation,
-                   "items": normalized_items, "total": money(total)})
-    return result
-
-
-def apply_optional_vehicle_updates(vehicle, updates, replacement_confirmed=False):
-    """Apply already-validated optional details, refusing unconfirmed replacement."""
-    changed = []
-    for field, value in updates.items():
-        current = getattr(vehicle, field)
-        if current and current != value and not replacement_confirmed:
-            raise ValueError(f"El dato {field} ya existe y requiere confirmación.")
-        setattr(vehicle, field, value.strip())
-        changed.append(field)
-    if changed:
-        vehicle.save(update_fields=changed)
-
-
-@sync_to_async
-def save_budget(data):
-    data = validate_budget_data(data)
-    try:
-        with transaction.atomic():
-            existing = Budget.objects.filter(confirmation_key=data["confirmation_key"]).first()
-            if existing:
-                return existing
-            vehicle = data.get("vehicle")
-            if vehicle is None:
-                vehicle_data = data.get("vehicle_data")
-                if not vehicle_data:
-                    raise ValueError("Faltan los datos obligatorios del vehículo.")
-                normalized = normalize_plate(vehicle_data["plate"])
-                vehicle, created = Vehicle.objects.get_or_create(
-                    normalized_plate=normalized,
-                    defaults={**vehicle_data, "normalized_plate": normalized},
-                )
-                if not created and any(
-                    getattr(vehicle, field) != vehicle_data[field]
-                    for field in ("make", "model", "customer_type", "customer_name", "customer_phone")
-                ):
-                    raise ValueError("La patente ya está registrada con datos diferentes.")
-            optional_updates = data.get("optional_vehicle_updates") or {}
-            if data.get("vehicle_data"):
-                optional_updates = {
-                    **optional_updates,
-                    **{field: data["vehicle_data"][field]
-                       for field in ("color", "customer_address", "customer_cuit")
-                       if data["vehicle_data"].get(field)},
-                }
-            apply_optional_vehicle_updates(
-                vehicle, optional_updates,
-                replacement_confirmed=data.get("optional_replacement_confirmed", False),
-            )
-            last = Budget.objects.select_for_update().order_by("-pk").first()
-            number = f"P-{(last.pk if last else 0) + 1:06d}"
-            fields = {k: v for k, v in data.items() if k not in {
-                "items", "vehicle_data", "ai_source_draft", "optional_vehicle_updates",
-                "optional_replacement_confirmed", "labor_only",
-            }}
-            fields["vehicle"] = vehicle
-            budget = Budget.objects.create(number=number, **fields)
-            BudgetItem.objects.bulk_create([BudgetItem(budget=budget, **item) for item in data["items"]])
-            update_catalog_prices(data["items"])
-            budget.pdf.save(f"{budget.number}.pdf", ContentFile(budget_pdf(budget)), save=True)
-            return budget
-    except IntegrityError:
-        existing = Budget.objects.filter(confirmation_key=data["confirmation_key"]).first()
-        if existing:
-            return existing
-        raise
+save_budget = sync_to_async(issue_budget)
 
 
 @sync_to_async
@@ -302,40 +132,7 @@ def has_next_version(budget_id):
     return Budget.objects.filter(previous_version_id=budget_id).exists()
 
 
-@sync_to_async
-def save_budget_revision(original_id, data):
-    with transaction.atomic():
-        original = Budget.objects.select_for_update().get(pk=original_id)
-        data = validate_budget_data({**data, "vehicle": original.vehicle})
-        if original.status != Budget.Status.PENDING:
-            raise ValueError("Solo se pueden crear versiones de presupuestos pendientes.")
-        if Budget.objects.filter(previous_version=original).exists():
-            raise ValueError("El presupuesto ya tiene una versión posterior.")
-        apply_optional_vehicle_updates(
-            original.vehicle, data.get("optional_vehicle_updates") or {},
-            replacement_confirmed=data.get("optional_replacement_confirmed", False),
-        )
-        last = Budget.objects.select_for_update().order_by("-pk").first()
-        number = f"P-{(last.pk if last else 0) + 1:06d}"
-        revision = Budget.objects.create(
-            number=number, vehicle=original.vehicle, previous_version=original,
-            version=original.version + 1, confirmation_key=data["confirmation_key"],
-            description=data["description"], labor_amount=data["labor_amount"],
-            labor_observation=data.get("labor_observation", ""),
-            total=data["total"], status=original.status,
-        )
-        BudgetItem.objects.bulk_create([BudgetItem(budget=revision, **item) for item in data["items"]])
-        update_catalog_prices(data["items"])
-        revision.pdf.save(f"{revision.number}.pdf", ContentFile(budget_pdf(revision)), save=True)
-        return revision
-
-
-def money(value):
-    return Decimal(value).quantize(CENT, rounding=ROUND_HALF_UP)
-
-
-def format_money(value):
-    return f"ARS {money(value):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+save_budget_revision = sync_to_async(issue_revision)
 
 
 async def start_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -650,11 +447,6 @@ async def budget_callback(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
     elif action == "cancel":
         context.user_data.clear()
         await query.edit_message_text("Presupuesto cancelado.")
-
-
-def budget_total(draft):
-    return money(sum((money(Decimal(item["quantity"]) * Decimal(item["unit_price"]))
-                      for item in draft["items"]), Decimal("0")) + Decimal(draft["labor_amount"]))
 
 
 async def show_budget_summary(message, draft):
