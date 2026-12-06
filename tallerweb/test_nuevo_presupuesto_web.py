@@ -1,4 +1,4 @@
-"""Presupuestos web, ticket 03: new budget on the editable document.
+"""Presupuestos web, tickets 03–04: new budgets, corrections and duplicates.
 
 Driven through HTTP like the operator: edit, review (writes nothing) and issue.
 """
@@ -20,15 +20,23 @@ class _HiddenInputs(HTMLParser):
     def __init__(self):
         super().__init__()
         self.fields = {}
+        self.in_template = False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
-        if tag == "input" and attrs.get("type") == "hidden" and attrs.get("name") != "csrfmiddlewaretoken":
+        if tag == "template":
+            self.in_template = True
+        if (not self.in_template and tag == "input" and attrs.get("type") == "hidden"
+                and attrs.get("name") != "csrfmiddlewaretoken"):
             self.fields.setdefault(attrs["name"], []).append(attrs.get("value") or "")
+
+    def handle_endtag(self, tag):
+        if tag == "template":
+            self.in_template = False
 
 
 def review_form(response):
-    """The hidden fields the review page sends back when the operator presses a button."""
+    """The hidden fields the browser submits from the editor or review page."""
     parser = _HiddenInputs()
     parser.feed(response.content.decode())
     return parser.fields
@@ -290,3 +298,164 @@ class NewBudgetWebTests(TestCase):
         unknown = self.client.get(self.url, {"patente": "QQ 111 QQ"})
         self.assertContains(unknown, "Vehículo nuevo:")
         self.assertNotContains(unknown, "Cambiaste un dato registrado")
+
+    def test_correcting_prefills_the_document_and_issues_the_next_version_once(self):
+        self.issue(self.review(self.form(labor_observation="Incluye ajuste")))
+        original = Budget.objects.get()
+        self.url = reverse("budget_correct", args=[original.pk])
+        section = reverse("budget_section")
+        for view in ("documento", "lista", "tablero"):
+            self.assertContains(self.client.get(section, {"vista": view}), f'href="{self.url}"')
+
+        editing = self.client.get(self.url)
+        self.assertContains(editing, f"Corregir {original.number}")
+        self.assertContains(editing, "Al emitir se crea la versión 2")
+        self.assertContains(editing, "readonly")
+        self.assertNotContains(editing, "Elegir otro vehículo")
+        for value in ("AB 123 CD", "Lucía Méndez", "Kit de embrague", "15000.00", "Original", "Incluye ajuste"):
+            self.assertContains(editing, f'value="{value}"')
+        self.assertContains(editing, "Cambio de embrague")
+
+        review = self.review(self.form(labor_amount="25000", labor_observation="Incluye ajuste"))
+        self.assertContains(review, f"Se corrige el presupuesto {original.number}")
+        self.assertContains(review, "Versión 2")
+        self.assertEqual(Budget.objects.count(), 1)
+
+        issued = self.issue(review)
+        revision = Budget.objects.get(previous_version=original)
+        self.assertEqual((revision.version, revision.vehicle, revision.status, revision.total),
+                         (2, self.vehicle, Budget.Status.PENDING, Decimal("40000.00")))
+        self.assertNotEqual(revision.number, original.number)
+        pdf = self.client.get(reverse("budget_pdf_download", args=[revision.pk]))
+        self.assertEqual(pdf.status_code, 200)
+        self.assertIn(f"{revision.number}.pdf", pdf["Content-Disposition"])
+        pdf.close()
+        self.assertEqual(self.issue(review)["Location"], issued["Location"])
+        self.assertEqual(Budget.objects.count(), 2)
+        self.assertNotContains(self.client.get(section, {"vista": "lista"}), original.number)
+        historical = self.client.get(section, {
+            "vista": "documento", "historicas": "1", "presupuesto": original.pk,
+        })
+        self.assertContains(historical, "Histórica")
+        self.assertNotContains(historical, f'href="{self.url}"')
+
+    def test_correction_cannot_be_submitted_for_another_plate(self):
+        self.issue(self.review(self.form()))
+        original = Budget.objects.get()
+        self.url = reverse("budget_correct", args=[original.pk])
+        data = self.form(plate="XX 999 XX")
+        rejected = self.review(data)
+        self.assertContains(rejected, "La patente no se cambia en una corrección.")
+        self.assertContains(rejected, 'value="AB 123 CD"')
+        self.assertNotContains(rejected, "Revisar antes de emitir")
+        self.assertEqual(Budget.objects.count(), 1)
+        self.assertEqual(Vehicle.objects.count(), 1)
+
+    def test_different_reviews_from_the_same_correction_editor_do_not_replay_as_success(self):
+        self.issue(self.review(self.form()))
+        original = Budget.objects.get()
+        self.url = reverse("budget_correct", args=[original.pk])
+        data = self.form(description="Cambiar el cable")
+        first_review = self.review(data)
+        second_review = self.review({**data, "description": "Reparar el cable"})
+
+        issued = self.issue(first_review)
+        self.assertEqual(issued.status_code, 302)
+        self.assertContains(self.issue(second_review), "El presupuesto ya tiene una versión posterior", status_code=409)
+        self.assertEqual(self.issue(first_review)["Location"], issued["Location"])
+        self.assertEqual(original.next_versions.get().description, "Cambiar el cable")
+
+    def test_correction_is_rejected_if_approved_or_corrected_after_review(self):
+        for change in ("approval", "correction"):
+            with self.subTest(change=change):
+                self.url = reverse("budget_new")
+                self.issue(self.review(self.form()))
+                original = Budget.objects.latest("pk")
+                self.url = reverse("budget_correct", args=[original.pk])
+                review = self.review(self.form(description="Cambiar también el cable"))
+                if change == "approval":
+                    self.client.post(reverse("section_decide_budget", args=[original.pk]),
+                                     {"decision": Budget.Status.APPROVED})
+                    message = "El presupuesto ya no está pendiente"
+                else:
+                    self.issue(self.review(self.form()))
+                    message = "El presupuesto ya tiene una versión posterior"
+                count = Budget.objects.count()
+                rejected = self.issue(review)
+                self.assertContains(rejected, message, status_code=409)
+                self.assertContains(rejected, "Cambiar también el cable", status_code=409)
+                self.assertEqual(Budget.objects.count(), count)
+
+    def test_decided_budgets_can_be_duplicated_but_cannot_be_corrected(self):
+        for status in (Budget.Status.APPROVED, Budget.Status.REJECTED, Budget.Status.COMPLETED):
+            with self.subTest(status=status):
+                original = Budget.objects.create(number=f"REF-{status}", vehicle=self.vehicle, status=status,
+                                                 description="Diagnóstico", labor_amount=3000, total=3000)
+                correction = reverse("budget_correct", args=[original.pk])
+                duplication = reverse("budget_duplicate", args=[original.pk])
+                document = self.client.get(reverse("budget_section"), {"vista": "documento", "presupuesto": original.pk})
+                self.assertNotContains(document, f'href="{correction}"')
+                self.assertContains(document, f'href="{duplication}"')
+                self.assertEqual(self.client.get(correction).status_code, 409)
+                self.assertEqual(self.client.post(correction, {**self.form(), "accion": "revisar"}).status_code, 409)
+                self.assertContains(self.client.get(duplication), f"Duplicar {original.number}")
+
+    def test_duplicating_a_historical_budget_uses_current_prices_and_can_change_vehicle(self):
+        self.issue(self.review(self.form(
+            item_description=["kit de embrague", "Repuesto especial", "Bujía"],
+            item_quantity=["2", "1", "1"], item_unit_price=["15000", "3000", "500"],
+            item_observation=["Cambiar juego", "", ""], labor_observation="Incluye ajuste",
+        )))
+        original = Budget.objects.get()
+        correction = reverse("budget_correct", args=[original.pk])
+        self.url = correction
+        self.issue(self.review(self.form()))
+        PartCatalog.objects.filter(description="kit de embrague").update(suggested_unit_price="17000")
+        PartCatalog.objects.filter(description="Repuesto especial").delete()
+        other = Vehicle.objects.create(plate="XY 987 ZW", make="Fiat", model="Uno", customer_name="Ana",
+                                       customer_type=Vehicle.CustomerType.PRIVATE, customer_phone="456")
+        self.url = reverse("budget_duplicate", args=[original.pk])
+        historical = self.client.get(reverse("budget_section"), {
+            "vista": "documento", "historicas": "1", "presupuesto": original.pk,
+        })
+        self.assertContains(historical, f'href="{self.url}"')
+        self.assertEqual(self.client.post(correction, {**self.form(), "accion": "revisar"}).status_code, 409)
+        editing = self.client.get(self.url)
+        self.assertContains(editing, f"Duplicar {original.number}")
+        self.assertNotContains(editing, "readonly")
+        self.assertContains(editing, "En el original: $15.000,00")
+        self.assertNotContains(editing, "En el original: $3.000,00")
+        self.assertNotContains(editing, "En el original: $500,00")
+        self.assertContains(editing, 'name="item_unit_price" value="17000.00"')
+        self.assertContains(editing, 'name="item_unit_price" value="3000.00"')
+        self.assertContains(editing, 'value="Cambiar juego"')
+        self.assertContains(editing, 'value="Incluye ajuste"')
+
+        source_fields = self.form(plate="NU 123 EV", customer_name=self.vehicle.customer_name)
+        new_plate = self.client.post(self.url, {**source_fields, "accion": "cargar"})
+        self.assertContains(new_plate, "Vehículo nuevo:")
+        self.assertNotContains(new_plate, f'value="{self.vehicle.customer_name}"')
+        self.assertNotContains(new_plate, 'value="Ford"')
+
+        for plate, customer in ((other.plate, other.customer_name), ("NU 123 EV", "José")):
+            with self.subTest(plate=plate):
+                data = self.form(
+                    plate=plate, make="Fiat", model="Uno", customer_name=customer, customer_phone="456",
+                    item_description=["kit de embrague", "Repuesto especial", "Bujía"], item_quantity=["2", "1", "1"],
+                    item_unit_price=["17000", "3000", "500"], item_observation=["Cambiar juego", "", ""],
+                    labor_observation="Incluye ajuste",
+                )
+                # Use the submitted metadata of the original rows, as the editor does.
+                data["item_original_part_id"] = review_form(editing)["item_original_part_id"]
+                review = self.review(data)
+                self.assertContains(review, f"Se duplica el presupuesto {original.number}")
+                self.assertContains(review, "Versión 1")
+                back = self.client.post(self.url, {**review_form(review), "accion": "editar"})
+                self.assertContains(back, "En el original: $15.000,00")
+                self.assertEqual(self.issue(review).status_code, 302)
+                duplicate = Budget.objects.latest("pk")
+                self.assertEqual((duplicate.vehicle.plate, duplicate.vehicle.customer_name), (plate, customer))
+                self.assertEqual((duplicate.version, duplicate.status, duplicate.previous_version_id),
+                                 (1, Budget.Status.PENDING, None))
+                self.assertEqual(duplicate.total, Decimal("57500.00"))
+        self.assertEqual(original.next_versions.count(), 1)

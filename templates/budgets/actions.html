@@ -6,6 +6,7 @@
         <button class="budget-control" type="submit" name="decision" value="aprobado">Aprobar</button>
         <button class="budget-control" type="submit" name="decision" value="rechazado">Rechazar</button>
       </form>
+      <a class="budget-control" href="{% url 'budget_correct' budget.pk %}">Corregir</a>
     {% elif budget.status == "aprobado" and not show_closure %}
       <a class="budget-control" href="{% url 'budget_section' %}{% querystring filters vista='documento' presupuesto=budget.pk cerrar='1' %}#cierre">Cerrar trabajo</a>
     {% endif %}
@@ -13,5 +14,6 @@
       <a class="budget-control" href="{% url 'return_to_pending' budget.pk %}{% querystring filters vista=view %}">Volver a pendiente</a>
     {% endif %}
   {% endif %}
+  <a class="budget-control" href="{% url 'budget_duplicate' budget.pk %}">Duplicar</a>
   {% if pdf_available %}<a class="budget-control" href="{% url 'budget_pdf_download' budget.pk %}">Descargar PDF</a>{% endif %}
 </div>

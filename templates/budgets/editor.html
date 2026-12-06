@@ -5,8 +5,13 @@
   {% else %}
     <header class="budget-document-heading">
       <div>
-        <h2 id="budget-document-heading" tabindex="-1">Nuevo presupuesto</h2>
-        <p>Sin emitir. Se emitirá como {{ editor.number }} si antes no se emite otro. Nada se guarda hasta emitirlo.</p>
+        <h2 id="budget-document-heading" tabindex="-1">{{ form.title }}</h2>
+        {% if form.correcting and not editor.blocked %}
+          <p>Al emitir se crea la versión {{ form.version }} con número y PDF propios. {{ form.source.number }} queda como versión histórica. La patente no se cambia en una corrección.</p>
+        {% elif form.mode == "duplicate" %}
+          <p>El duplicado es un presupuesto independiente. Los repuestos del catálogo se precargan con su precio de venta actual. Puedes cambiar la patente para usarlo en otro vehículo.</p>
+        {% endif %}
+        {% if not editor.blocked %}<p>Sin emitir. Se emitirá como {{ editor.number }} si antes no se emite otro. Nada se guarda hasta emitirlo.</p>{% endif %}
       </div>
     </header>
     {% with summary=form.error_summary %}
@@ -18,10 +23,10 @@
       {% endif %}
     {% endwith %}
 
-    <form class="editor-form" method="post" action="{% url 'budget_new' %}" novalidate data-budget-editor>
+    <form class="editor-form" method="post" action="{{ editor.action }}" novalidate data-budget-editor data-mode="{{ form.mode }}">
       {% csrf_token %}
       {# Enter in any field reviews the budget; it must never reload the vehicle data. #}
-      <button class="visually-hidden" type="submit" name="accion" value="revisar" tabindex="-1" aria-hidden="true">Revisar</button>
+      {% if not editor.blocked %}<button class="visually-hidden" type="submit" name="accion" value="revisar" tabindex="-1" aria-hidden="true">Revisar</button>{% endif %}
       <input type="hidden" name="confirmation_key" value="{{ form.key }}">
 
       <fieldset class="editor-section">
@@ -29,10 +34,12 @@
         <div class="editor-plate">
           <label for="editor-plate">Patente</label>
           <div class="editor-plate-row">
-            <input id="editor-plate" name="plate" value="{{ form.values.plate }}" list="editor-plates" autocomplete="off" maxlength="20" aria-required="true"
+            <input id="editor-plate" name="plate" value="{{ form.values.plate }}" {% if form.correcting %}readonly{% else %}list="editor-plates"{% endif %} autocomplete="off" maxlength="20" aria-required="true"
                    aria-describedby="editor-vehicle-status{% if form.errors.plate %} editor-plate-error{% endif %}" {% if form.errors.plate %}aria-invalid="true"{% endif %} data-plate>
-            <button class="budget-control" type="submit" name="accion" value="cargar" data-plate-load>Buscar patente</button>
-            <button class="budget-control" type="button" data-change-vehicle hidden>Elegir otro vehículo</button>
+            {% if not form.correcting %}
+              <button class="budget-control" type="submit" name="accion" value="cargar" data-plate-load>Buscar patente</button>
+              <button class="budget-control" type="button" data-change-vehicle hidden>Elegir otro vehículo</button>
+            {% endif %}
           </div>
           {% if form.errors.plate %}<p class="field-error" id="editor-plate-error">{{ form.errors.plate }}</p>{% endif %}
           <p class="editor-vehicle-status" id="editor-vehicle-status" data-vehicle-status aria-live="polite">
@@ -115,8 +122,8 @@
       </div>
 
       <div class="form-actions">
-        <button type="submit" name="accion" value="revisar">Revisar →</button>
-        <a class="button button-secondary" href="{% url 'budget_section' %}">Cancelar</a>
+        {% if not editor.blocked %}<button type="submit" name="accion" value="revisar">Revisar →</button>{% endif %}
+        <a class="button button-secondary" href="{{ editor.cancel_url }}">{% if editor.blocked %}Volver al presupuesto{% else %}Cancelar{% endif %}</a>
       </div>
 
       <datalist id="editor-plates">{% for vehicle in editor.vehicles.values %}<option value="{{ vehicle.plate }}">{{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.customer_name }}</option>{% endfor %}</datalist>

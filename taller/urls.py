@@ -3,7 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
-from tallerweb.budget_form import budget_new
+from tallerweb.budget_form import budget_editor
 from tallerweb.budget_section import budget_pdf_download, budget_section, return_to_pending
 from tallerweb.views import (business_indicators, complete_work, dashboard, decide_budget,
                              export_data, monthly_summary, part_create, part_delete, part_edit, part_list,
@@ -23,7 +23,9 @@ urlpatterns = [
     path("repuestos/<int:pk>/eliminar/", part_delete, name="part_delete"),
     path("vehiculos/<int:pk>/", vehicle_detail, name="vehicle_detail"),
     path("presupuestos/", budget_section, name="budget_section"),
-    path("presupuestos/nuevo/", budget_new, name="budget_new"),
+    path("presupuestos/nuevo/", budget_editor, name="budget_new"),
+    path("presupuestos/<int:pk>/corregir/", budget_editor, {"mode": "correct"}, name="budget_correct"),
+    path("presupuestos/<int:pk>/duplicar/", budget_editor, {"mode": "duplicate"}, name="budget_duplicate"),
     path("presupuestos/<int:pk>/aprobar-o-rechazar/", decide_budget,
          {"from_section": True}, name="section_decide_budget"),
     path("presupuestos/<int:pk>/registrar-cierre/", complete_work,

@@ -290,6 +290,17 @@ def issue_budget(data):
         raise
 
 
+class RevisionConflict(ValueError):
+    """The source budget can no longer be corrected."""
+
+
+def check_revision_available(original):
+    if original.status != Budget.Status.PENDING:
+        raise RevisionConflict("El presupuesto ya no está pendiente. Solo se pueden corregir presupuestos pendientes.")
+    if original.next_versions.exists():
+        raise RevisionConflict("El presupuesto ya tiene una versión posterior. Abre la versión vigente para corregirla.")
+
+
 def issue_revision(original_id, data):
     """Issue a new version of the current version of a pending budget.
 
@@ -298,10 +309,7 @@ def issue_revision(original_id, data):
     with transaction.atomic():
         original = Budget.objects.select_for_update().get(pk=original_id)
         data = validate_budget_data({**data, "vehicle": original.vehicle})
-        if original.status != Budget.Status.PENDING:
-            raise ValueError("Solo se pueden crear versiones de presupuestos pendientes.")
-        if Budget.objects.filter(previous_version=original).exists():
-            raise ValueError("El presupuesto ya tiene una versión posterior.")
+        check_revision_available(original)
         update_vehicle_data(original.vehicle, data.get("vehicle_updates") or {})
         apply_optional_vehicle_updates(
             original.vehicle, data.get("optional_vehicle_updates") or {},

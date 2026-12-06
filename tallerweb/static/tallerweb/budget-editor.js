@@ -1,4 +1,4 @@
-// Comfort for the new budget form: plate and part autocomplete, warnings,
+// Comfort for the budget form: plate and part autocomplete, warnings,
 // internal margin per part and the live total. The server recalculates and
 // validates everything on «Revisar» and «Emitir»; nothing here decides.
 (function () {
@@ -41,12 +41,15 @@
   const banner = form.querySelector("[data-vehicle-banner]");
   const fields = [...form.querySelectorAll("[data-vehicle-field]")];
   const changeVehicle = form.querySelector("[data-change-vehicle]");
+  const plateLocked = plate.readOnly;
+  const duplicating = form.dataset.mode === "duplicate";
   const labelOf = (field) => form.querySelector(`label[for="${field.id}"]`).firstChild.textContent.trim();
   const shown = (field, value) => (field.tagName === "SELECT"
     ? ([...field.options].find((option) => option.value === value) || { text: value }).text
     : value);
   let registered = vehicles[normalizePlate(plate.value)] || null;
-  form.querySelector("[data-plate-load]").hidden = true;
+  const plateLoad = form.querySelector("[data-plate-load]");
+  if (plateLoad) plateLoad.hidden = true;
 
   function refreshVehicle() {
     const changed = [];
@@ -84,9 +87,11 @@
     const found = vehicles[normalizePlate(plate.value)] || null;
     if (found !== registered) {
       registered = found;
-      if (found) fields.forEach((field) => { field.value = found[field.dataset.vehicleField] || ""; });
+      if (found || duplicating) {
+        fields.forEach((field) => { field.value = found?.[field.dataset.vehicleField] || ""; });
+      }
     }
-    plate.readOnly = Boolean(registered);
+    plate.readOnly = !duplicating && Boolean(registered);
     if (registered) plate.value = registered.plate;
     changeVehicle.hidden = !registered;
     registeredOnly.hidden = !registered;
@@ -98,8 +103,8 @@
     refreshVehicle();
   }
 
-  plate.addEventListener("change", choosePlate);
-  changeVehicle.addEventListener("click", () => {
+  if (!plateLocked) plate.addEventListener("change", choosePlate);
+  changeVehicle?.addEventListener("click", () => {
     plate.value = "";
     fields.forEach((field) => { field.value = ""; });
     choosePlate();
@@ -150,6 +155,8 @@
       if (subtotal !== null) parts += subtotal;
       row.querySelector("[data-row-subtotal]").textContent = subtotal === null ? "—" : money(subtotal / 100);
       row.querySelector("[data-row-info]").innerHTML = rowInfo(row, price);
+      const original = row.querySelector("[data-original-part]");
+      if (original) original.hidden = normalizeName(valueOf(row, "description")) !== original.dataset.originalPart;
     });
     const laborAmount = parsePrice(labor.value) || 0;
     form.querySelector('[data-total="parts"]').textContent = money(parts / 100);
@@ -197,7 +204,7 @@
   // --- leaving without issuing ----------------------------------------------------------------------------
   form.addEventListener("input", () => { dirty = true; });
   form.addEventListener("submit", () => {
-    if (document.activeElement === plate) choosePlate();
+    if (!plateLocked && document.activeElement === plate) choosePlate();
     if (document.activeElement.matches(partSelector)) choosePart(document.activeElement);
     dirty = false;
   });
@@ -207,6 +214,7 @@
 
   const errors = document.getElementById("editor-errors");
   if (errors) errors.focus();
-  choosePlate();
+  if (plateLocked) refreshVehicle();
+  else choosePlate();
   refreshTotals();
 })();

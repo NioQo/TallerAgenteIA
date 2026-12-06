@@ -7,7 +7,7 @@
   </div>
 </header>
 {% if editor.notice %}<p class="editor-notice" role="alert">{{ editor.notice }}</p>{% endif %}
-<form class="editor-review-form" method="post" action="{% url 'budget_new' %}" data-budget-review>
+<form class="editor-review-form" method="post" action="{{ editor.action }}" data-budget-review>
   {% csrf_token %}
   <input type="hidden" name="confirmation_key" value="{{ form.key }}">
   <input type="hidden" name="revision" value="{{ editor.fingerprint }}">
@@ -17,6 +17,7 @@
     <input type="hidden" name="item_quantity" value="{{ row.quantity }}">
     <input type="hidden" name="item_unit_price" value="{{ row.unit_price }}">
     <input type="hidden" name="item_observation" value="{{ row.observation }}">
+    {% if form.mode == "duplicate" %}<input type="hidden" name="item_original_part_id" value="{{ row.original_part_id|default:'' }}">{% endif %}
   {% endfor %}
 
   <div class="editor-review">
@@ -33,7 +34,7 @@
         <div class="sheet-title">
           <h3 id="budget-sheet-heading">Presupuesto</h3>
           <p class="sheet-meta">Documento no válido como factura</p>
-          <p class="sheet-meta">Nro. {{ editor.number }} | Versión 1</p>
+          <p class="sheet-meta">Nro. {{ editor.number }} | Versión {{ form.version }}</p>
           <p class="sheet-meta">Pilar, {{ preview.date|date:"j \d\e F \d\e Y" }}</p>
         </div>
       </header>
@@ -65,7 +66,12 @@
     <aside class="editor-effects" aria-labelledby="effects-heading">
       <h3 id="effects-heading">Al emitir</h3>
       <ul>
-        <li>Se emite <strong>{{ editor.number }}</strong> (versión 1, pendiente) y se genera su PDF. Si antes se emite otro presupuesto, el número será el siguiente libre.</li>
+        <li>Se emite <strong>{{ editor.number }}</strong> (versión {{ form.version }}, pendiente) y se genera su PDF. Si antes se emite otro presupuesto, el número será el siguiente libre.</li>
+        {% if form.correcting %}
+          <li>Se corrige el presupuesto {{ form.source.number }}, que queda como versión histórica.</li>
+        {% elif form.mode == "duplicate" %}
+          <li>Se duplica el presupuesto {{ form.source.number }}. El nuevo presupuesto es independiente.</li>
+        {% endif %}
         {% if effects.new_vehicle %}
           <li>Se registra el vehículo nuevo <strong>{{ preview.plate }}</strong> ({{ preview.vehicle.make }} {{ preview.vehicle.model }}, {{ preview.vehicle.customer_name }}).</li>
         {% endif %}

@@ -1,5 +1,6 @@
 {% load budget_format %}<fieldset class="editor-row" data-row>
   <legend>Repuesto <span data-row-number>{{ number }}</span></legend>
+  {% if form.mode == "duplicate" %}<input type="hidden" name="item_original_part_id" value="{{ row.original_part_id|default:'' }}">{% endif %}
   <label class="editor-row-name">Repuesto
     <input name="item_description" value="{{ row.description|default:'' }}" list="editor-parts" autocomplete="off" maxlength="200" data-row-field="description"
            {% if row.errors.description %}aria-invalid="true" aria-describedby="editor-row-{{ number }}-description-error"{% endif %}>
@@ -19,7 +20,7 @@
   </label>
   <button class="budget-control editor-row-remove" type="button" data-remove-row>Quitar<span class="visually-hidden"> repuesto <span data-row-number>{{ number }}</span></span></button>
   {% for field, message in row.errors.items %}<p class="field-error editor-row-error" id="editor-row-{{ number }}-{{ field }}-error">{{ message }}</p>{% endfor %}
-  <p class="editor-row-info" data-row-info>{% with info=row.info %}{% if info %}{% if info.new %}
+  <p class="editor-row-info"><span data-row-info>{% with info=row.info %}{% if info %}{% if info.new %}
     <span class="editor-new">No está en el catálogo: se agregará al emitir</span>
   {% else %}
     {% if info.margin %}
@@ -34,5 +35,6 @@
     {% else %}
       <span>Precio de catálogo {{ info.catalog_price|ars }}</span>
     {% endif %}
-  {% endif %}{% endif %}{% endwith %}</p>
+   {% endif %}{% endif %}{% endwith %}</span>
+   {% if row.original_name %}<span class="editor-warning" data-original-part="{{ row.original_name }}" {% if not row.original_part_matches %}hidden{% endif %}> · En el original: ${{ row.original_price|ars|cut:"ARS " }}</span>{% endif %}</p>
 </fieldset>

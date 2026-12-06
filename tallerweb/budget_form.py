@@ -1,4 +1,4 @@
-"""New budget on the editable document: edit, review (writes nothing) and issue.
+"""Editable budget document: prepare, review (writes nothing) and issue.
 
 The browser script only adds comfort (autocomplete, warnings, live total).
 Everything shown in the review and everything issued is recalculated here and
@@ -14,9 +14,11 @@ from time import sleep
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.serializers.json import DjangoJSONEncoder
-from django.db import IntegrityError, OperationalError, transaction
+from django.db import IntegrityError, OperationalError, connection, transaction
+from django.db.models import F
 from django.http import HttpResponseBadRequest, QueryDict
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.http import require_http_methods
@@ -52,6 +54,7 @@ TEXT_FIELDS = ("plate", *(field for field, _, _ in VEHICLE_FIELDS),
 ROW_FIELDS = ("description", "quantity", "unit_price", "observation")
 DESCRIPTION_MAX_LENGTH = 2000
 MAX_QUANTITY = 2147483647
+EDITOR_ROUTES = {"new": "budget_new", "correct": "budget_correct", "duplicate": "budget_duplicate"}
 
 
 def _display(field, value):
@@ -83,16 +86,40 @@ def _form_text(value):
 class BudgetForm:
     """The operator's submission, its validation and everything the review shows."""
 
-    def __init__(self, values, rows, key, *, lock_vehicle=False):
+    def __init__(self, values, rows, key, *, source=None, mode="new", lock_vehicle=False):
         self.values = values
         self.rows = rows
         self.key = key
+        self.source = source
+        self.mode = mode
         self.errors = {}
         self.general_errors = []
         self.validated = None
         plate = normalize_plate(values["plate"])
         vehicles = Vehicle.objects.select_for_update() if lock_vehicle else Vehicle.objects.all()
-        self.vehicle = vehicles.filter(normalized_plate=plate).first() if plate else None
+        if self.correcting:
+            self.vehicle = vehicles.get(pk=source.vehicle_id)
+            if plate != self.vehicle.normalized_plate:
+                self.errors["plate"] = "La patente no se cambia en una corrección."
+            self.values["plate"] = self.vehicle.plate
+        else:
+            self.vehicle = vehicles.filter(normalized_plate=plate).first() if plate else None
+
+    @property
+    def correcting(self):
+        return self.mode == "correct"
+
+    @property
+    def version(self):
+        return self.source.version + 1 if self.correcting else 1
+
+    @property
+    def title(self):
+        if self.correcting:
+            return f"Corregir {self.source.number}"
+        if self.mode == "duplicate":
+            return f"Duplicar {self.source.number}"
+        return "Nuevo presupuesto"
 
     @classmethod
     def blank(cls, plate=""):
@@ -103,9 +130,27 @@ class BudgetForm:
         return form
 
     @classmethod
-    def from_post(cls, post, *, lock_vehicle=False):
+    def from_budget(cls, source, mode):
+        values = dict.fromkeys(TEXT_FIELDS, "")
+        values.update(plate=source.vehicle.plate, description=source.description,
+                      labor_amount=str(source.labor_amount), labor_observation=source.labor_observation)
+        catalog = part_ops.exact_catalog() if mode == "duplicate" else {}
+        rows = []
+        for original_part in source.items.all():
+            catalog_part = catalog.get(part_ops.normalize_name(original_part.description))
+            price = catalog_part.suggested_unit_price if catalog_part is not None else original_part.unit_price
+            rows.append({"description": original_part.description, "quantity": str(original_part.quantity),
+                         "unit_price": str(price), "observation": original_part.observation,
+                         "original_part_id": str(original_part.pk)})
+        form = cls(values, rows, str(uuid.uuid4()), source=source, mode=mode)
+        form.load_vehicle()
+        return form
+
+    @classmethod
+    def from_post(cls, post, *, source=None, mode="new", lock_vehicle=False):
         values = {field: _form_text(post.get(field, "")) for field in TEXT_FIELDS}
         columns = {field: [_form_text(value) for value in post.getlist(f"item_{field}")] for field in ROW_FIELDS}
+        original_part_ids = post.getlist("item_original_part_id") if mode == "duplicate" else []
         rows = []
         for index in range(max(len(column) for column in columns.values())):
             row = {field: column[index] if index < len(column) else "" for field, column in columns.items()}
@@ -113,14 +158,24 @@ class BudgetForm:
             if any(row[field].strip() for field in ("description", "unit_price", "observation")) or (
                 row["quantity"].strip() not in ("", "1")
             ):
+                if index < len(original_part_ids):
+                    row["original_part_id"] = original_part_ids[index]
                 rows.append(row)
-        return cls(values, rows, post.get("confirmation_key", ""), lock_vehicle=lock_vehicle)
+        return cls(values, rows, post.get("confirmation_key", ""), source=source, mode=mode, lock_vehicle=lock_vehicle)
+
+    def confirmation_key(self):
+        key = uuid.UUID(self.key)
+        # A replay belongs to this operation and source, even when duplication leaves no version link.
+        return uuid.uuid5(key, f"budget-web:{self.mode}:{self.source.pk}") if self.source else key
 
     def load_vehicle(self):
         """Fill the vehicle and customer fields with the registered data."""
         if self.vehicle:
             for field, _, _ in VEHICLE_FIELDS:
                 self.values[field] = getattr(self.vehicle, field)
+        elif self.mode == "duplicate":
+            for field, _, _ in VEHICLE_FIELDS:
+                self.values[field] = ""
 
     # --- validation -------------------------------------------------------------------------------------
 
@@ -202,7 +257,7 @@ class BudgetForm:
 
         if errors or any(row["errors"] for row in self.rows):
             return
-        data = {"confirmation_key": uuid.UUID(self.key), "description": description, "labor_amount": labor,
+        data = {"confirmation_key": self.confirmation_key(), "description": description, "labor_amount": labor,
                 "labor_observation": labor_observation, "items": items}
         if self.vehicle:
             data["vehicle"] = self.vehicle
@@ -263,11 +318,22 @@ class BudgetForm:
     def display_rows(self, catalog):
         """Rows with the internal information of each part. Never part of the PDF."""
         rows = self.rows or [{"description": "", "quantity": "1", "unit_price": "", "observation": ""}]
+        originals = (
+            {str(part.pk): part for part in self.source.items.all()} if self.mode == "duplicate" else {}
+        )
         for row in rows:
             row.setdefault("errors", {})
             quantity, price = _quantity_or_none(row["quantity"]), _price_or_none(row["unit_price"])
             row["info"] = self._row_info(row["description"], price, catalog)
             row["subtotal"] = budgets.money(quantity * price) if quantity and price is not None else None
+            original = originals.get(row.get("original_part_id"))
+            if original is not None:
+                original_name = part_ops.normalize_name(original.description)
+                part = catalog.get(original_name)
+                if part is not None and part.suggested_unit_price != original.unit_price:
+                    row["original_name"] = original_name
+                    row["original_price"] = original.unit_price
+                    row["original_part_matches"] = part_ops.normalize_name(row["description"]) == original_name
         return rows
 
     @staticmethod
@@ -332,46 +398,75 @@ def _catalog_entries(catalog):
             for part in catalog.values()]
 
 
-def render_editor(request, form, *, effects=None, notice=""):
+def render_editor(request, form, *, effects=None, notice="", conflict=None):
+    source = form.source
     editor = {"form": form, "review": effects is not None, "notice": notice,
+              "action": reverse(EDITOR_ROUTES[form.mode], args=[source.pk] if source else []),
+              "cancel_url": section_url(QueryDict("historicas=1"), "documento", source.pk)
+              if source else reverse("budget_section"),
+              "blocked": conflict is not None,
               "number": budgets.next_budget_number(), "customer_types": Vehicle.CustomerType.choices}
     if effects is not None:
         editor.update(preview=form.preview(), effects=effects, fingerprint=form.fingerprint(effects),
                       pdf_logo=identity.PDF_LOGO_STATIC_PATH)
     else:
+        if conflict is not None:
+            form.general_errors.append(str(conflict))
         catalog = part_ops.exact_catalog()
         rows = form.display_rows(catalog)
         editor.update(rows=rows, totals=form.totals(rows),
                       vehicles=_registered_vehicles(), catalog=_catalog_entries(catalog))
-    return render_budget_section(request, editor=editor)
+    response = render_budget_section(request, editor=editor)
+    if conflict is not None:
+        response.status_code = 409
+    return response
 
 
-def _issue_from_review(request, key):
+def _issue_from_review(request, source, mode):
     with transaction.atomic():
+        if mode == "correct":
+            if connection.vendor == "sqlite":
+                # SQLite ignores SELECT FOR UPDATE. Reserve its write lock before taking a
+                # read snapshot, so we observe an in-progress bot correction once it commits.
+                Budget.objects.filter(pk=source.pk).update(status=F("status"))
+            source = get_object_or_404(Budget.objects.select_for_update(), pk=source.pk)
+        form = BudgetForm.from_post(request.POST, source=source, mode=mode, lock_vehicle=True)
+        fingerprint = request.POST.get("revision", "")
+        key = form.confirmation_key()
+        if form.correcting:
+            # Replaying the same review is safe; a different review from the same editor
+            # must still be rejected if the source has since become historical.
+            key = uuid.uuid5(key, fingerprint)
         issued = Budget.objects.filter(confirmation_key=key).first()
         if issued:
             return issued, None, None
-        form = BudgetForm.from_post(request.POST, lock_vehicle=True)
+        if form.correcting:
+            budgets.check_revision_available(source)
         if not form.is_valid():
             return None, form, None
         effects = form.effects(part_ops.exact_catalog())
-        if not constant_time_compare(request.POST.get("revision", ""), form.fingerprint(effects)):
+        if not constant_time_compare(fingerprint, form.fingerprint(effects)):
             return None, form, effects
+        if form.correcting:
+            return budgets.issue_revision(source.pk, {**form.validated, "confirmation_key": key}), None, None
         return budgets.issue_budget(form.validated), None, None
 
 
-def _emit(request, key):
+def _emit(request, source, mode):
     try:
         try:
-            issued, form, effects = _issue_from_review(request, key)
+            issued, form, effects = _issue_from_review(request, source, mode)
         except (OperationalError, IntegrityError):
             # SQLite can refuse to promote a read transaction while another request writes.
             # Retry with fresh reads, including the idempotency key and the reviewed effects.
             sleep(0.1)
-            issued, form, effects = _issue_from_review(request, key)
+            issued, form, effects = _issue_from_review(request, source, mode)
+    except budgets.RevisionConflict as error:
+        form = BudgetForm.from_post(request.POST, source=source, mode=mode)
+        return render_editor(request, form, conflict=error)
     except (ValueError, OperationalError, IntegrityError, OSError, LayoutError):
         logger.exception("Could not issue web budget")
-        form = BudgetForm.from_post(request.POST)
+        form = BudgetForm.from_post(request.POST, source=source, mode=mode)
         form.general_errors.append("No se pudo emitir el presupuesto. Lo que cargaste se conserva; vuelve a revisar.")
         return render_editor(request, form)
     if issued:
@@ -385,19 +480,27 @@ def _emit(request, key):
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def budget_new(request):
+def budget_editor(request, pk=None, mode="new"):
+    source = get_object_or_404(Budget.objects.select_related("vehicle").prefetch_related("items"), pk=pk) if pk else None
     if request.method == "GET":
-        return render_editor(request, BudgetForm.blank(request.GET.get("patente", "")))
-    try:
-        key = uuid.UUID(request.POST.get("confirmation_key", ""))
-    except ValueError:
-        return HttpResponseBadRequest("Falta la clave del presupuesto. Vuelve a empezar desde «Nuevo presupuesto».")
+        form = BudgetForm.from_budget(source, mode) if source else BudgetForm.blank(request.GET.get("patente", ""))
+    else:
+        try:
+            uuid.UUID(request.POST.get("confirmation_key", ""))
+        except ValueError:
+            return HttpResponseBadRequest("Falta la clave del presupuesto. Vuelve a abrir el formulario desde Presupuestos.")
+        if request.POST.get("accion") == "emitir":
+            return _emit(request, source, mode)
+        form = BudgetForm.from_post(request.POST, source=source, mode=mode)
+
+    if form.correcting:
+        try:
+            budgets.check_revision_available(source)
+        except budgets.RevisionConflict as error:
+            return render_editor(request, form, conflict=error)
     action = request.POST.get("accion")
-    if action == "emitir":
-        return _emit(request, key)
-    form = BudgetForm.from_post(request.POST)
     if action == "revisar" and form.is_valid():
         return render_editor(request, form, effects=form.effects(part_ops.exact_catalog()))
-    if action == "cargar":
+    if action == "cargar" and not form.correcting:
         form.load_vehicle()
     return render_editor(request, form)
