@@ -846,6 +846,51 @@ class GuidedBudgetContinuationTests(TestCase):
         self.assertTrue(context.user_data["budget"]["labor_only"])
         update.effective_message.reply_text.assert_awaited()
 
+    def test_description_sends_one_message_asking_for_first_part(self):
+        import asyncio
+        from unittest.mock import AsyncMock, Mock, patch
+
+        from tallerweb.management.commands.runbot import BUDGET_DESCRIPTION, BUDGET_ITEM_NAME, collect_budget_field
+
+        update = Mock()
+        update.effective_user.id = 123456
+        update.effective_message.text = "Cambio de frenos"
+        update.effective_message.reply_text = AsyncMock()
+        context = Mock()
+        context.user_data = {"budget_step": BUDGET_DESCRIPTION,
+                              "budget": {"vehicle": Mock(), "items": [], "confirmation_key": "clave"}}
+        with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
+            asyncio.run(collect_budget_field(update, context))
+
+        self.assertEqual(context.user_data["budget"]["description"], "Cambio de frenos")
+        self.assertEqual(context.user_data["budget_step"], BUDGET_ITEM_NAME)
+        update.effective_message.reply_text.assert_awaited_once()
+        self.assertIn("primer repuesto", update.effective_message.reply_text.await_args.args[0])
+
+    def test_description_continues_with_next_missing_step_when_draft_has_parts(self):
+        import asyncio
+        from unittest.mock import AsyncMock, Mock, patch
+
+        from tallerweb.management.commands.runbot import BUDGET_DESCRIPTION, BUDGET_LABOR, collect_budget_field
+
+        update = Mock()
+        update.effective_user.id = 123456
+        update.effective_message.text = "Descripción corregida"
+        update.effective_message.reply_text = AsyncMock()
+        context = Mock()
+        context.user_data = {"budget_step": BUDGET_DESCRIPTION, "budget": {
+            "vehicle": Mock(), "description": "Descripción inicial", "confirmation_key": "clave",
+            "items": [{"description": "Filtro", "quantity": 1,
+                       "unit_price": Decimal("1.00"), "subtotal": Decimal("1.00")}],
+        }}
+        with patch("tallerweb.management.commands.runbot.settings.TELEGRAM_ALLOWED_USER_ID", "123456"):
+            asyncio.run(collect_budget_field(update, context))
+
+        self.assertEqual(context.user_data["budget"]["description"], "Descripción corregida")
+        self.assertEqual(context.user_data["budget_step"], BUDGET_LABOR)
+        update.effective_message.reply_text.assert_awaited_once()
+        self.assertIn("mano de obra", update.effective_message.reply_text.await_args.args[0])
+
 
 class VehicleModelTests(TestCase):
     def test_plate_normalization_ignores_case_spaces_and_hyphens(self):

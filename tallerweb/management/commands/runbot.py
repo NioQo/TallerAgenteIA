@@ -697,12 +697,11 @@ async def collect_budget_field(update: Update, context: ContextTypes.DEFAULT_TYP
             return
         if step == BUDGET_DESCRIPTION:
             draft["description"] = value
-            context.user_data["budget_step"] = BUDGET_ITEM_NAME
-            await message.reply_text("Escribe el nombre del primer repuesto.")
+            await advance_budget_vehicle(message, context, draft)
         else:
             draft["pending_item"] = value
             context.user_data["budget_step"] = BUDGET_ITEM_QUANTITY
-        await message.reply_text("Escribe la cantidad (número entero mayor que cero).")
+            await message.reply_text("Escribe la cantidad (número entero mayor que cero).")
         return
     if step in {BUDGET_ITEM_OBSERVATION, BUDGET_LABOR_OBSERVATION}:
         if len(value) > OBSERVATION_MAX_LENGTH:
