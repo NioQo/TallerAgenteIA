@@ -55,7 +55,32 @@ def update_catalog_prices(items):
             part_ops.create_part(item["description"], item["unit_price"])
 
 
-def _validate_cuit(value):
+def catalog_changes(items, catalog):
+    """Preview, without writing, what update_catalog_prices would change.
+
+    Follows the same rules in the same order: an exact name match gets the
+    item's price (the last item wins) and an unknown part is created with the
+    first name written. Returns dicts with kind "precio" or "nuevo".
+    """
+    pending = {}
+    for item in items:
+        key = part_ops.normalize_name(item["description"])
+        if key not in pending:
+            part = catalog.get(key)
+            pending[key] = {"part": part, "name": part.description if part else part_ops.clean_name(item["description"]),
+                            "before": part.suggested_unit_price if part else None}
+        pending[key]["after"] = money(item["unit_price"])
+    changes = []
+    for change in pending.values():
+        if change["part"] is None:
+            changes.append({"kind": "nuevo", "name": change["name"], "after": change["after"]})
+        elif change["before"] != change["after"]:
+            changes.append({"kind": "precio", "name": change["name"], "before": change["before"],
+                            "after": change["after"]})
+    return changes
+
+
+def validate_cuit(value):
     if value and (len("".join(character for character in value if character.isdigit())) != 11
                   or any(character not in "0123456789- " for character in value)):
         raise ValueError("El CUIT del cliente debe tener 11 dígitos.")
@@ -74,7 +99,7 @@ def _validate_vehicle_updates(updates):
             if len(value) > OPTIONAL_VEHICLE_LIMITS[field]:
                 raise ValueError("Los datos opcionales del vehículo o cliente no son válidos.")
             if field == "customer_cuit":
-                _validate_cuit(value)
+                validate_cuit(value)
         elif field == "customer_type":
             if value not in Vehicle.CustomerType.values:
                 raise ValueError("Faltan datos válidos del vehículo o del cliente.")
@@ -111,7 +136,7 @@ def validate_budget_data(data):
                 or len(value.strip()) > OPTIONAL_VEHICLE_LIMITS[field]):
             raise ValueError("Los datos opcionales del vehículo o cliente no son válidos.")
         if field == "customer_cuit":
-            _validate_cuit(value)
+            validate_cuit(value)
     source_draft = data.get("ai_source_draft")
     if source_draft:
         if source_draft.get("uncertainties"):
@@ -199,8 +224,10 @@ def update_vehicle_data(vehicle, updates):
         vehicle.save(update_fields=changed)
 
 
-def _next_number():
-    last = Budget.objects.select_for_update().order_by("-pk").first()
+def next_budget_number(*, lock=False):
+    """Provisional number for a review, or the next number inside an issuing transaction."""
+    records = Budget.objects.select_for_update() if lock else Budget.objects.all()
+    last = records.order_by("-pk").first()
     return f"P-{(last.pk if last else 0) + 1:06d}"
 
 
@@ -253,7 +280,7 @@ def issue_budget(data):
             )
             fields = {key: value for key, value in data.items() if key not in NON_BUDGET_KEYS}
             fields["vehicle"] = vehicle
-            budget = Budget.objects.create(number=_next_number(), **fields)
+            budget = Budget.objects.create(number=next_budget_number(lock=True), **fields)
             _save_items_catalog_and_pdf(budget, data["items"])
             return budget
     except IntegrityError:
@@ -281,7 +308,7 @@ def issue_revision(original_id, data):
             replacement_confirmed=data.get("optional_replacement_confirmed", False),
         )
         revision = Budget.objects.create(
-            number=_next_number(), vehicle=original.vehicle, previous_version=original,
+            number=next_budget_number(lock=True), vehicle=original.vehicle, previous_version=original,
             version=original.version + 1, confirmation_key=data["confirmation_key"],
             description=data["description"], labor_amount=data["labor_amount"],
             labor_observation=data.get("labor_observation", ""),

@@ -75,13 +75,15 @@ def budget_section(request):
     return render_budget_section(request)
 
 
-def render_budget_section(request, *, closure_budget=None, closure_errors=None, closure_values=None):
+def render_budget_section(request, *, closure_budget=None, closure_errors=None, closure_values=None,
+                          editor=None):
+    """Render the section. `editor` replaces the selected document with the new budget form."""
     filters = section_filters(request.GET)
-    if closure_budget is not None:
+    if closure_budget is not None or editor is not None:
         # The submitted form must remain visible even if its original search no longer matches.
         filters = QueryDict()
     view = request.GET.get("vista") or request.COOKIES.get(VIEW_COOKIE)
-    if closure_budget is not None or view not in VIEWS:
+    if closure_budget is not None or editor is not None or view not in VIEWS:
         view = "documento"
     status = filters.get("estado")
     historical = filters.get("historicas") == "1"
@@ -126,6 +128,8 @@ def render_budget_section(request, *, closure_budget=None, closure_errors=None, 
         context["columns"] = [
             (value, label, columns[value], date_label) for value, label, _, date_label in BOARD_COLUMNS
         ]
+    elif editor is not None:
+        context.update(records=list(displayed), editor=editor)
     elif view == "documento":
         records = list(displayed)
         selected_pk = str(closure_budget.pk) if closure_budget is not None else request.GET.get("presupuesto")

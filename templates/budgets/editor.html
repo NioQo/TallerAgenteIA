@@ -1,0 +1,128 @@
+{% load budget_format %}
+<article class="panel budget-document budget-editor" aria-labelledby="budget-document-heading">
+  {% if editor.review %}
+    {% include "budgets/review.html" %}
+  {% else %}
+    <header class="budget-document-heading">
+      <div>
+        <h2 id="budget-document-heading" tabindex="-1">Nuevo presupuesto</h2>
+        <p>Sin emitir. Se emitirá como {{ editor.number }} si antes no se emite otro. Nada se guarda hasta emitirlo.</p>
+      </div>
+    </header>
+    {% with summary=form.error_summary %}
+      {% if summary %}
+        <div class="editor-errors" role="alert" id="editor-errors" tabindex="-1">
+          <p>Revisa lo siguiente. Lo que cargaste se conserva.</p>
+          <ul>{% for message in summary %}<li>{{ message }}</li>{% endfor %}</ul>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form class="editor-form" method="post" action="{% url 'budget_new' %}" novalidate data-budget-editor>
+      {% csrf_token %}
+      {# Enter in any field reviews the budget; it must never reload the vehicle data. #}
+      <button class="visually-hidden" type="submit" name="accion" value="revisar" tabindex="-1" aria-hidden="true">Revisar</button>
+      <input type="hidden" name="confirmation_key" value="{{ form.key }}">
+
+      <fieldset class="editor-section">
+        <legend>Vehículo y cliente</legend>
+        <div class="editor-plate">
+          <label for="editor-plate">Patente</label>
+          <div class="editor-plate-row">
+            <input id="editor-plate" name="plate" value="{{ form.values.plate }}" list="editor-plates" autocomplete="off" maxlength="20" aria-required="true"
+                   aria-describedby="editor-vehicle-status{% if form.errors.plate %} editor-plate-error{% endif %}" {% if form.errors.plate %}aria-invalid="true"{% endif %} data-plate>
+            <button class="budget-control" type="submit" name="accion" value="cargar" data-plate-load>Buscar patente</button>
+            <button class="budget-control" type="button" data-change-vehicle hidden>Elegir otro vehículo</button>
+          </div>
+          {% if form.errors.plate %}<p class="field-error" id="editor-plate-error">{{ form.errors.plate }}</p>{% endif %}
+          <p class="editor-vehicle-status" id="editor-vehicle-status" data-vehicle-status aria-live="polite">
+            {% if form.vehicle %}<strong>Vehículo registrado.</strong> Puedes actualizar sus datos; se avisa si cambias uno.
+            {% elif form.values.plate %}<strong>Vehículo nuevo:</strong> se registra al emitir el presupuesto.
+            {% else %}Escribe la patente: si ya está registrada se completan sus datos.{% endif %}
+          </p>
+          <p class="editor-plate-help" data-registered-only {% if not form.vehicle %}hidden{% endif %}>
+            ¿Patente mal cargada? Editar vehículo <span>(disponible próximamente; la patente no se cambia desde un presupuesto)</span>
+          </p>
+        </div>
+        <div class="editor-vehicle-grid">
+          {% for input in form.vehicle_inputs %}
+            <div class="editor-field">
+              <label for="editor-{{ input.field }}">{{ input.label }}{% if not input.required %} <span class="editor-optional">(opcional)</span>{% endif %}</label>
+              {% if input.field == "customer_type" %}
+                <select id="editor-{{ input.field }}" name="{{ input.field }}" data-vehicle-field="{{ input.field }}" aria-required="true"
+                        aria-describedby="editor-{{ input.field }}-note{% if input.error %} editor-{{ input.field }}-error{% endif %}" {% if input.error %}aria-invalid="true"{% endif %}>
+                  <option value="">Elegir…</option>
+                  {% for value, label in editor.customer_types %}<option value="{{ value }}" {% if input.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+              {% else %}
+                <input id="editor-{{ input.field }}" name="{{ input.field }}" value="{{ input.value }}" data-vehicle-field="{{ input.field }}" {% if input.required %}aria-required="true"{% endif %}
+                       aria-describedby="editor-{{ input.field }}-note{% if input.error %} editor-{{ input.field }}-error{% endif %}" {% if input.error %}aria-invalid="true"{% endif %}>
+              {% endif %}
+              <p class="editor-note" id="editor-{{ input.field }}-note" data-vehicle-note="{{ input.field }}">{% if input.change %}{% if input.change.added %}Se agregará al vehículo{% else %}<span class="editor-warning">⚠ Cambiaste un dato registrado (antes: {{ input.change.before }})</span>{% endif %}{% endif %}</p>
+              {% if input.error %}<p class="field-error" id="editor-{{ input.field }}-error">{{ input.error }}</p>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        <div data-vehicle-banner aria-live="polite">
+          {% with changed=form.changed_registered_data %}
+            {% if changed %}
+              <p class="editor-banner">⚠ Cambiaste {% if changed|length == 1 %}un dato registrado{% else %}{{ changed|length }} datos registrados{% endif %} del vehículo {{ form.vehicle.plate }} ({% for change in changed %}{{ change.label|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}). Al emitir, la ficha del vehículo queda con los datos nuevos; los PDF ya emitidos no cambian.</p>
+            {% endif %}
+          {% endwith %}
+        </div>
+      </fieldset>
+
+      <fieldset class="editor-section">
+        <legend>Trabajo</legend>
+        <label for="editor-description">Descripción del trabajo</label>
+        <textarea id="editor-description" name="description" rows="3" maxlength="2000" aria-required="true"
+                  {% if form.errors.description %}aria-invalid="true" aria-describedby="editor-description-error"{% endif %}>{{ form.values.description }}</textarea>
+        {% if form.errors.description %}<p class="field-error" id="editor-description-error">{{ form.errors.description }}</p>{% endif %}
+      </fieldset>
+
+      <fieldset class="editor-section">
+        <legend>Repuestos</legend>
+        <p class="editor-hint">Escribe el repuesto para buscarlo en el catálogo de precios. Si el presupuesto es solo de mano de obra, deja los repuestos vacíos. El margen y el precio de compra son internos: nunca salen en el PDF.</p>
+        <div class="editor-rows" data-rows>
+          {% for row in editor.rows %}{% include "budgets/editor_row.html" with number=forloop.counter %}{% endfor %}
+        </div>
+        <template data-row-template>{% include "budgets/editor_row.html" with row=None number="" %}</template>
+        <button class="budget-control" type="button" data-add-row>+ Agregar repuesto</button>
+      </fieldset>
+
+      <fieldset class="editor-section">
+        <legend>Mano de obra</legend>
+        <div class="editor-labor">
+          <div class="editor-field">
+            <label for="editor-labor-amount">Importe (ARS)</label>
+            <input id="editor-labor-amount" name="labor_amount" value="{{ form.values.labor_amount }}" inputmode="decimal" autocomplete="off" aria-required="true" data-labor
+                   {% if form.errors.labor_amount %}aria-invalid="true" aria-describedby="editor-labor-amount-error"{% endif %}>
+            {% if form.errors.labor_amount %}<p class="field-error" id="editor-labor-amount-error">{{ form.errors.labor_amount }}</p>{% endif %}
+          </div>
+          <div class="editor-field">
+            <label for="editor-labor-observation">Observación <span class="editor-optional">(opcional)</span></label>
+            <input id="editor-labor-observation" name="labor_observation" value="{{ form.values.labor_observation }}" maxlength="300"
+                   {% if form.errors.labor_observation %}aria-invalid="true" aria-describedby="editor-labor-observation-error"{% endif %}>
+            {% if form.errors.labor_observation %}<p class="field-error" id="editor-labor-observation-error">{{ form.errors.labor_observation }}</p>{% endif %}
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="editor-totals">
+        <p>Repuestos <span data-total="parts">{{ editor.totals.parts|ars }}</span></p>
+        <p>Mano de obra <span data-total="labor">{{ editor.totals.labor|ars }}</span></p>
+        <p class="editor-grand">Total <span data-total="total">{{ editor.totals.total|ars }}</span></p>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" name="accion" value="revisar">Revisar →</button>
+        <a class="button button-secondary" href="{% url 'budget_section' %}">Cancelar</a>
+      </div>
+
+      <datalist id="editor-plates">{% for vehicle in editor.vehicles.values %}<option value="{{ vehicle.plate }}">{{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.customer_name }}</option>{% endfor %}</datalist>
+      <datalist id="editor-parts">{% for part in editor.catalog %}<option value="{{ part.name }}">{{ part.sale|ars }}</option>{% endfor %}</datalist>
+    </form>
+    {{ editor.vehicles|json_script:"editor-vehicles" }}
+    {{ editor.catalog|json_script:"editor-catalog" }}
+  {% endif %}
+</article>

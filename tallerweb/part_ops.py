@@ -90,6 +90,18 @@ def _is_similar(query: str, candidate: str) -> float:
     return ratio if ratio >= SIMILARITY_THRESHOLD else 0.0
 
 
+def _match_order(part):
+    return part.description.casefold(), part.pk
+
+
+def exact_catalog():
+    """Index the catalog by normalized name, preferring the same match as the bot."""
+    catalog = {}
+    for part in sorted(PartCatalog.objects.all(), key=_match_order):
+        catalog.setdefault(normalize_name(part.description), part)
+    return catalog
+
+
 def find_matches(name: str):
     """Return (exact, similar) lists; each list is ordered deterministically."""
     query = normalize_name(name)
@@ -103,7 +115,7 @@ def find_matches(name: str):
         score = _is_similar(query, candidate)
         if score:
             scored.append((score, part))
-    exact.sort(key=lambda part: (part.description.casefold(), part.pk))
+    exact.sort(key=_match_order)
     scored.sort(key=lambda pair: (-pair[0], pair[1].description.casefold(), pair[1].pk))
     return exact, [part for _, part in scored[:MAX_SIMILAR]]
 

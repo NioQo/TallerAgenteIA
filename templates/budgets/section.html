@@ -5,6 +5,7 @@
 {% block head %}
   <link rel="stylesheet" href="{% static 'tallerweb/budgets.css' %}">
   <script src="{% static 'tallerweb/work-items.js' %}" defer></script>
+  {% if editor %}<script src="{% static 'tallerweb/budget-editor.js' %}" defer></script>{% endif %}
 {% endblock %}
 {% block content %}
   {% url 'budget_section' as section_url %}
@@ -16,7 +17,13 @@
         <a class="budget-control" href="{{ section_url }}{% querystring filters vista=value recordar='1' %}" {% if view == value %}aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
+    <a class="button budgets-new" href="{% url 'budget_new' %}" {% if editor %}aria-current="page"{% endif %}>+ Nuevo presupuesto</a>
   </header>
+  {% if messages %}
+    <div class="budgets-flash" role="status">
+      {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+    </div>
+  {% endif %}
 
   <div class="{% if view == 'documento' %}budgets-document-layout{% else %}budgets-layout{% endif %}">
     <div class="budgets-browser">
@@ -39,6 +46,12 @@
         <section class="panel budget-index" aria-labelledby="budget-index-heading">
           <h2 id="budget-index-heading">Presupuestos encontrados</h2>
           <ul>
+            {% if editor %}
+              <li><a href="#budget-document-heading" aria-current="true">
+                <strong>Nuevo presupuesto</strong>
+                <span>Sin emitir: no se guarda hasta emitirlo.</span>
+              </a></li>
+            {% endif %}
             {% for budget in records %}
               <li><a href="{{ section_url }}{% querystring filters vista='documento' presupuesto=budget.pk %}#budget-document-heading" {% if budget.pk == selected.pk %}aria-current="true"{% endif %}>
                 <strong>{{ budget.number }} · {{ budget.vehicle.plate }}</strong>
@@ -55,7 +68,9 @@
     </div>
 
     {% if view == "documento" %}
-      {% if selected %}
+      {% if editor %}
+        {% include "budgets/editor.html" with form=editor.form %}
+      {% elif selected %}
         {% include "budgets/document.html" with budget=selected %}
       {% endif %}
     {% elif view == "tablero" %}

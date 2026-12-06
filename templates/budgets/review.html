@@ -1,0 +1,91 @@
+{% load budget_format static %}
+{% with preview=editor.preview effects=editor.effects %}
+<header class="budget-document-heading">
+  <div>
+    <h2 id="budget-document-heading" tabindex="-1">Revisar antes de emitir</h2>
+    <p>Así saldrá el presupuesto. Todavía no se guardó nada; después de emitirlo no se puede modificar, solo corregir con una versión nueva.</p>
+  </div>
+</header>
+{% if editor.notice %}<p class="editor-notice" role="alert">{{ editor.notice }}</p>{% endif %}
+<form class="editor-review-form" method="post" action="{% url 'budget_new' %}" data-budget-review>
+  {% csrf_token %}
+  <input type="hidden" name="confirmation_key" value="{{ form.key }}">
+  <input type="hidden" name="revision" value="{{ editor.fingerprint }}">
+  {% for field, value in form.values.items %}<input type="hidden" name="{{ field }}" value="{{ value }}">{% endfor %}
+  {% for row in form.rows %}
+    <input type="hidden" name="item_description" value="{{ row.description }}">
+    <input type="hidden" name="item_quantity" value="{{ row.quantity }}">
+    <input type="hidden" name="item_unit_price" value="{{ row.unit_price }}">
+    <input type="hidden" name="item_observation" value="{{ row.observation }}">
+  {% endfor %}
+
+  <div class="editor-review">
+    <section class="budget-sheet" aria-labelledby="budget-sheet-heading">
+      <header class="sheet-head">
+        <div>
+          {% if editor.pdf_logo %}
+            <img class="sheet-logo" src="{% static editor.pdf_logo %}" alt="{{ workshop.name }}">
+          {% else %}
+            <p class="sheet-brand">{{ workshop.logo_text }}</p>
+          {% endif %}
+          <p class="sheet-meta">{{ workshop.tagline }}</p>
+        </div>
+        <div class="sheet-title">
+          <h3 id="budget-sheet-heading">Presupuesto</h3>
+          <p class="sheet-meta">Documento no válido como factura</p>
+          <p class="sheet-meta">Nro. {{ editor.number }} | Versión 1</p>
+          <p class="sheet-meta">Pilar, {{ preview.date|date:"j \d\e F \d\e Y" }}</p>
+        </div>
+      </header>
+      <p>{{ preview.vehicle.customer_name }}{% if preview.vehicle.customer_address %}<br>{{ preview.vehicle.customer_address }}{% endif %}{% if preview.vehicle.customer_cuit %}<br>CUIT: {{ preview.vehicle.customer_cuit }}{% endif %}<br>Referencia: Mecánica</p>
+      <p>De nuestra mayor consideración: Por la presente tenemos el agrado de presupuestar los siguientes trabajos solicitados por Usted, según el siguiente detalle:</p>
+      <p><strong>Trabajo:</strong> {{ preview.description|linebreaksbr }}</p>
+      <p><strong>Vehículo:</strong> {{ preview.plate }} · {{ preview.vehicle.make }} {{ preview.vehicle.model }}{% if preview.vehicle.color %} · Color: {{ preview.vehicle.color }}{% endif %}</p>
+      <div class="table-scroll">
+        <table class="sheet-table">
+          <thead><tr><th scope="col">Repuesto</th><th scope="col" class="num">Cant.</th><th scope="col" class="num">Precio unit.</th><th scope="col" class="num">Importe</th><th scope="col">Observaciones</th></tr></thead>
+          <tbody>
+            {% for item in preview.items %}
+              <tr><td>{{ item.description }}</td><td class="num">{{ item.quantity }}</td><td class="num">{{ item.unit_price|ars }}</td><td class="num">{{ item.subtotal|ars }}</td><td>{{ item.observation }}</td></tr>
+            {% endfor %}
+            <tr><td>Mano de obra</td><td></td><td></td><td class="num">{{ preview.labor_amount|ars }}</td><td>{{ preview.labor_observation }}</td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row" colspan="3">Total</th><td class="num" colspan="2"><strong>{{ preview.total|ars }}</strong></td></tr></tfoot>
+        </table>
+      </div>
+      <footer class="sheet-footer sheet-meta">
+        <p>Firma</p>
+        <strong>{{ workshop.titular }}</strong><br>
+        CUIT {{ workshop.cuit }}<br>
+        {{ workshop.address }}<br>
+        Tel. {{ workshop.phone }}
+      </footer>
+    </section>
+
+    <aside class="editor-effects" aria-labelledby="effects-heading">
+      <h3 id="effects-heading">Al emitir</h3>
+      <ul>
+        <li>Se emite <strong>{{ editor.number }}</strong> (versión 1, pendiente) y se genera su PDF. Si antes se emite otro presupuesto, el número será el siguiente libre.</li>
+        {% if effects.new_vehicle %}
+          <li>Se registra el vehículo nuevo <strong>{{ preview.plate }}</strong> ({{ preview.vehicle.make }} {{ preview.vehicle.model }}, {{ preview.vehicle.customer_name }}).</li>
+        {% endif %}
+        {% for change in effects.vehicle_changes %}
+          <li>{% if change.added %}Vehículo {{ preview.plate }}: se agrega {{ change.label|lower }} «{{ change.after }}».{% else %}<span class="editor-warning">⚠ Vehículo {{ preview.plate }}: {{ change.label|lower }} cambia de «{{ change.before }}» a «{{ change.after|default:"(vacío)" }}».</span>{% endif %}</li>
+        {% endfor %}
+        {% for change in effects.catalog_changes %}
+          <li>{% if change.kind == "nuevo" %}Catálogo de precios: se agrega <strong>{{ change.name }}</strong> a {{ change.after|ars }}.{% else %}Catálogo de precios: el precio de venta de <strong>{{ change.name }}</strong> pasa de {{ change.before|ars }} a {{ change.after|ars }}.{% endif %}</li>
+        {% endfor %}
+        {% if not effects.new_vehicle and not effects.vehicle_changes and not effects.catalog_changes %}
+          <li>No cambian los datos del vehículo ni el catálogo de precios.</li>
+        {% endif %}
+      </ul>
+      <p class="editor-hint">El precio de compra y el margen nunca salen en el PDF.</p>
+    </aside>
+  </div>
+
+  <div class="form-actions">
+    <button class="button-secondary" type="submit" name="accion" value="editar">← Seguir editando</button>
+    <button type="submit" name="accion" value="emitir" data-issue>Emitir presupuesto</button>
+  </div>
+</form>
+{% endwith %}

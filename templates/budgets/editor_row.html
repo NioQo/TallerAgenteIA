@@ -1,0 +1,38 @@
+{% load budget_format %}<fieldset class="editor-row" data-row>
+  <legend>Repuesto <span data-row-number>{{ number }}</span></legend>
+  <label class="editor-row-name">Repuesto
+    <input name="item_description" value="{{ row.description|default:'' }}" list="editor-parts" autocomplete="off" maxlength="200" data-row-field="description"
+           {% if row.errors.description %}aria-invalid="true" aria-describedby="editor-row-{{ number }}-description-error"{% endif %}>
+  </label>
+  <label class="editor-row-quantity">Cantidad
+    <input name="item_quantity" value="{% if row %}{{ row.quantity }}{% else %}1{% endif %}" inputmode="numeric" autocomplete="off" data-row-field="quantity"
+           {% if row.errors.quantity %}aria-invalid="true" aria-describedby="editor-row-{{ number }}-quantity-error"{% endif %}>
+  </label>
+  <label class="editor-row-price">Precio unitario (ARS)
+    <input name="item_unit_price" value="{{ row.unit_price|default:'' }}" inputmode="decimal" autocomplete="off" data-row-field="unit_price"
+           {% if row.errors.unit_price %}aria-invalid="true" aria-describedby="editor-row-{{ number }}-unit_price-error"{% endif %}>
+  </label>
+  <p class="editor-row-subtotal">Importe <span data-row-subtotal>{{ row.subtotal|ars }}</span></p>
+  <label class="editor-row-observation"><span>Observación <span class="editor-optional">(opcional)</span></span>
+    <input name="item_observation" value="{{ row.observation|default:'' }}" maxlength="300" data-row-field="observation"
+           {% if row.errors.observation %}aria-invalid="true" aria-describedby="editor-row-{{ number }}-observation-error"{% endif %}>
+  </label>
+  <button class="budget-control editor-row-remove" type="button" data-remove-row>Quitar<span class="visually-hidden"> repuesto <span data-row-number>{{ number }}</span></span></button>
+  {% for field, message in row.errors.items %}<p class="field-error editor-row-error" id="editor-row-{{ number }}-{{ field }}-error">{{ message }}</p>{% endfor %}
+  <p class="editor-row-info" data-row-info>{% with info=row.info %}{% if info %}{% if info.new %}
+    <span class="editor-new">No está en el catálogo: se agregará al emitir</span>
+  {% else %}
+    {% if info.margin %}
+      <span{% if info.margin.is_loss %} class="editor-loss"{% endif %}>{% if info.margin.is_loss %}Pérdida{% else %}Margen{% endif %} {{ info.margin.amount|ars }} ({{ info.margin.percent }} %) · compra {{ info.purchase_price|ars }}</span>
+    {% elif info.purchase_price is None %}
+      <span>Sin precio de compra</span>
+    {% else %}
+      <span>Precio de compra {{ info.purchase_price|ars }}</span>
+    {% endif %}
+    · {% if info.price_changes %}
+      <span class="editor-warning">Catálogo {{ info.catalog_price|ars }} → se actualizará a {{ info.price|ars }}</span>
+    {% else %}
+      <span>Precio de catálogo {{ info.catalog_price|ars }}</span>
+    {% endif %}
+  {% endif %}{% endif %}{% endwith %}</p>
+</fieldset>
