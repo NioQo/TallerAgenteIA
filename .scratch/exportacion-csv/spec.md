@@ -26,10 +26,11 @@ Se exportan seis conjuntos de datos, relacionados entre sí por **patente** y **
 | `repuestos_presupuestados.csv` | numero_presupuesto · repuesto · cantidad · precio_unitario · subtotal · observacion |
 | `trabajos_terminados.csv` | numero_presupuesto · patente · fecha_cierre · importe_final_cobrado |
 | `repuestos_utilizados.csv` | numero_presupuesto · repuesto · cantidad |
-| `catalogo_precios.csv` | repuesto · precio_sugerido · ultima_actualizacion |
+| `catalogo_precios.csv` | repuesto · precio_sugerido · ultima_actualizacion · precio_compra · margen_porcentaje |
 
 - **Solo versiones vigentes:** `presupuestos.csv` tiene una fila por presupuesto vigente y `repuestos_presupuestados.csv` solo los repuestos de esas versiones. Las versiones históricas no se exportan; `version` queda como dato informativo de cuántas veces se corrigió. Los trabajos terminados no cambian, porque solo se cierra la versión vigente.
 - `total_repuestos` es un valor calculado (suma de los subtotales de los repuestos presupuestados).
+- `precio_sugerido` es el precio de venta. `precio_compra` y `margen_porcentaje` (recargo sobre la compra, entero) quedan vacíos si no se conoce el precio de compra. Ver `.scratch/margen-repuestos/spec.md`.
 - Estado y tipo de cliente salen como texto legible ("Trabajo terminado", "Municipalidad").
 - **Datos personales:** `vehiculos.csv` incluye nombre, teléfono, dirección y CUIT del cliente. El archivo descargado queda fuera de la protección de la web; el README lo advierte. Las observaciones pueden contener información sensible del trabajo.
 - **Excluidos:** borradores de presupuesto, usuarios y contraseñas, archivos PDF, rutas de PDF, identificadores internos y clave de confirmación.

@@ -18,6 +18,20 @@ Persona u organización a la que el taller presta el servicio y presenta el pres
 
 Automóvil atendido por el taller. Se identifica por su patente y se describe, como mínimo, por marca y modelo; el color es opcional. Tiene un historial de presupuestos y trabajos.
 
+## Actualizar datos del vehículo
+
+Cambiar un dato registrado de un vehículo o de su cliente, por ejemplo el teléfono, sea porque cambió o porque se cargó mal. Incluye cambiar la patente cuando se registró mal. No crea un presupuesto nuevo ni una versión: los presupuestos ya emitidos conservan los datos con que se entregaron.
+_Evitar_: corregir el vehículo, corrección
+
+## Patente anterior
+
+Patente con la que un vehículo estuvo registrado antes de que se cambiara por estar mal cargada. Se conserva para que el vehículo se siga encontrando por ella y para que lo que todavía la mencione se asigne al vehículo correcto. Como la patente mal cargada puede ser la real de otro auto, cuando alguien la usa se pregunta si se trata de ese vehículo o de otro; si es otro, deja de ser patente anterior.
+
+## Unificar vehículos
+
+Juntar dos registros que resultaron ser el mismo vehículo, por ejemplo cuando se lo registró dos veces con patentes distintas por un error. Los presupuestos y trabajos del registro equivocado pasan al correcto, que conserva sus datos; la patente del equivocado queda como patente anterior del correcto y el registro equivocado deja de existir.
+_Evitar_: fusionar, combinar
+
 ## Repuesto
 
 Material, pieza o servicio de terceros (por ejemplo, un rectificado) que se incluye en un presupuesto o se registra como utilizado en un trabajo. Un ítem presupuestado incluye cantidad, precio unitario y una observación opcional.
@@ -30,8 +44,23 @@ _Evitar_: nota, comentario
 
 ## Catálogo de precios
 
-Conjunto de repuestos con su último precio conocido y la fecha de ese precio, que el sistema sugiere al preparar otro presupuesto. Se mantiene al confirmar presupuestos y también directamente, sin presupuesto de por medio. Una sugerencia puede confirmarse o cambiarse; los presupuestos existentes mantienen sus propios precios.
+Conjunto de repuestos con su último precio de venta conocido, opcionalmente su último precio de compra, y la fecha de la última actualización. El precio de venta es el que el sistema sugiere al preparar otro presupuesto. Se mantiene al confirmar presupuestos y también directamente, sin presupuesto de por medio. Una sugerencia puede confirmarse o cambiarse; los presupuestos existentes mantienen sus propios precios.
 _Evitar_: lista de precios, stock
+
+## Precio de venta
+
+Último precio por unidad al que el taller cobra un repuesto al cliente; es el que el catálogo de precios sugiere para un presupuesto.
+_Evitar_: precio sugerido (a secas), precio
+
+## Precio de compra
+
+Último precio por unidad que el taller pagó a su proveedor por un repuesto. Es información interna: nunca aparece en el presupuesto ni en nada que reciba el cliente. Puede no conocerse.
+_Evitar_: costo
+
+## Margen de beneficio
+
+Lo que el taller gana con un repuesto, expresado como recargo sobre el precio de compra: (precio de venta − precio de compra) / precio de compra. Por ejemplo, comprar a $10.000 y vender a $15.000 es un margen del 50 %. Si es negativo, el taller vende el repuesto por debajo de lo que lo pagó. Solo existe cuando se conoce el precio de compra.
+_Evitar_: margen sobre la venta, markup
 
 ## Mano de obra
 
@@ -45,13 +74,19 @@ Propuesta económica para un trabajo sobre un vehículo. Incluye cliente, vehíc
 
 Preparación incompleta y todavía no confirmada de un presupuesto. Puede incluir datos aportados por una persona, datos ya registrados y datos pendientes de aclaración; no constituye un presupuesto emitido.
 
-## Operador de Telegram
+## Operador
 
-Persona autorizada que utiliza el bot para registrar vehículos, preparar o corregir presupuestos y mantener el catálogo de precios; puede ser el mecánico o su ayudante.
+Persona autorizada que registra vehículos, prepara o corrige presupuestos, cambia su estado, cierra trabajos y mantiene el catálogo de precios; puede ser el mecánico o su ayudante. Trabaja indistintamente desde el bot de Telegram o desde la web, en la PC del taller.
+_Evitar_: operador de Telegram, usuario
 
 ## Versión de presupuesto
 
 Registro inmutable de una versión confirmada del presupuesto. Una corrección crea una nueva versión relacionada, sin reemplazar la anterior.
+
+## Presupuesto duplicado
+
+Presupuesto nuevo que se prepara tomando otro como punto de partida, de cualquier estado o versión, para el mismo vehículo o para otro. Es independiente del original: tiene número propio, empieza en su primera versión y no es una versión del original. Sus repuestos toman el precio de venta vigente del catálogo de precios cuando lo hay.
+_Evitar_: copia, corrección
 
 ## Trabajo
 
@@ -67,4 +102,4 @@ Copia descargable de los datos confirmados del taller (vehículos y clientes, pr
 
 ## Estado de presupuesto
 
-Situación administrativa del presupuesto en la demo: **pendiente**, **aprobado**, **rechazado** o **trabajo terminado**.
+Situación administrativa del presupuesto en la demo: **pendiente**, **aprobado**, **rechazado** o **trabajo terminado**. Un presupuesto aprobado o rechazado puede volver a pendiente, por ejemplo si se marcó por error; uno con el trabajo terminado no.

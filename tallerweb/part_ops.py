@@ -7,6 +7,7 @@ runs before any catalog write.
 import difflib
 import unicodedata
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from typing import NamedTuple
 
 from django.db import IntegrityError, transaction
 
@@ -46,6 +47,34 @@ def clean_price(value) -> Decimal:
     except (InvalidOperation, ValueError, TypeError):
         raise ValueError("El precio debe ser un número no negativo, con hasta dos decimales y dentro del rango permitido.")
     return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def clean_purchase_price(value):
+    """Return None when left empty (unknown), otherwise a valid price above zero, or raise ValueError."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    amount = clean_price(value)
+    if amount <= 0:
+        raise ValueError("El precio de compra debe ser mayor que 0. Déjalo vacío si no lo conoces.")
+    return amount
+
+
+class Margin(NamedTuple):
+    amount: Decimal   # sale price minus purchase price, in ARS
+    percent: int      # markup over the purchase price, rounded to a whole number
+
+    @property
+    def is_loss(self):
+        return self.amount < 0
+
+
+def profit_margin(sale_price, purchase_price):
+    """Profit margin as markup over the purchase price; None when the purchase price is unknown or zero."""
+    if purchase_price is None or purchase_price <= 0:
+        return None
+    amount = Decimal(sale_price) - Decimal(purchase_price)
+    percent = (amount * 100 / Decimal(purchase_price)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    return Margin(amount.quantize(Decimal("0.01")), int(percent))
 
 
 def _is_similar(query: str, candidate: str) -> float:

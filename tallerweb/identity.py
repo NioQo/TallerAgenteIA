@@ -16,6 +16,9 @@ CUIT = "20-24786339-8"
 # "tallerweb/logo-ft-motors.svg"; the web then shows it instead of the text.
 LOGO_TEXT = NAME
 LOGO_STATIC_PATH = ""
+# Logo image for budget PDFs (path under static/). It is black on transparent,
+# so it is not used on the web, which has a dark mode. Empty -> text logo.
+PDF_LOGO_STATIC_PATH = "tallerweb/logo-ft-motors-pdf.png"
 
 IDENTITY = {
     "name": NAME,

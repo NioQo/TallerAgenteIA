@@ -13,6 +13,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
+    Image,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -73,6 +74,21 @@ def _signature_reader():
         return reader
     except (OSError, ValueError, TypeError):
         return None
+
+
+def _logo_flowable(max_width=62 * mm, max_height=20 * mm):
+    """Return the PDF logo image, or None to fall back to the text logo."""
+    if not identity.PDF_LOGO_STATIC_PATH:
+        return None
+    path = Path(settings.BASE_DIR) / "tallerweb" / "static" / identity.PDF_LOGO_STATIC_PATH
+    try:
+        width, height = ImageReader(str(path)).getSize()
+    except (OSError, ValueError, TypeError):
+        return None
+    scale = min(max_width / width, max_height / height)
+    logo = Image(str(path), width=width * scale, height=height * scale)
+    logo.hAlign = "LEFT"
+    return logo
 
 
 def _draw_footer(canvas, doc, signature):
@@ -176,7 +192,7 @@ def budget_pdf(budget):
     ))
 
     left_brand = [
-        _paragraph(identity.LOGO_TEXT, styles["WorkshopLogo"]),
+        _logo_flowable() or _paragraph(identity.LOGO_TEXT, styles["WorkshopLogo"]),
         _paragraph(identity.TAGLINE, styles["WorkshopMeta"]),
     ]
     document_notice = Table(

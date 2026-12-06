@@ -12,10 +12,15 @@
       <input id="part-name" name="name" value="{{ values.name }}" maxlength="200" required autocomplete="off" {% if errors.name %}aria-invalid="true" aria-describedby="part-name-error"{% endif %}>
     </label>
     {% if errors.name %}<p class="field-error" id="part-name-error" role="alert">{{ errors.name }}</p>{% endif %}
-    <label for="part-price">Precio (ARS)
+    <label for="part-price">Precio de venta (ARS)
       <input id="part-price" type="text" name="price" value="{{ values.price }}" inputmode="decimal" autocomplete="off" required {% if errors.price %}aria-invalid="true" aria-describedby="part-price-error"{% endif %}>
     </label>
     {% if errors.price %}<p class="field-error" id="part-price-error" role="alert">{{ errors.price }}</p>{% endif %}
+    <label for="part-purchase-price">Precio de compra (ARS), opcional
+      <input id="part-purchase-price" type="text" name="purchase_price" value="{{ values.purchase_price }}" inputmode="decimal" autocomplete="off" aria-describedby="part-purchase-price-help{% if errors.purchase_price %} part-purchase-price-error{% endif %}" {% if errors.purchase_price %}aria-invalid="true"{% endif %}>
+    </label>
+    <p class="field-help" id="part-purchase-price-help">Lo que pagaste al proveedor. Es interno: no aparece en los presupuestos. Déjalo vacío si no lo sabes.</p>
+    {% if errors.purchase_price %}<p class="field-error" id="part-purchase-price-error" role="alert">{{ errors.purchase_price }}</p>{% endif %}
     <div class="form-actions">
       <button type="submit">{% if part %}Guardar cambios{% else %}Crear repuesto{% endif %}</button>
       <a class="button button-secondary" href="{% url 'part_list' %}">Cancelar</a>

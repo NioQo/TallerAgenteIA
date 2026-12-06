@@ -1717,6 +1717,22 @@ class BudgetModelAndWebTests(TestCase):
         self.assertNotIn(b"TALLER DEMO", content)
         self.assertNotIn(b"4000-0000", content)
 
+    def test_pdf_falls_back_to_text_logo_when_logo_file_is_missing(self):
+        from io import BytesIO
+        from unittest.mock import patch
+        from pypdf import PdfReader
+        from tallerweb.pdf import budget_pdf
+
+        budget = Budget.objects.create(vehicle=self.vehicle, number="P-LOGO", description="Revisión",
+                                       labor_amount=Decimal("100.00"), total=Decimal("100.00"))
+        with (
+            patch("tallerweb.identity.PDF_LOGO_STATIC_PATH", "tallerweb/no-existe.png"),
+            patch.dict("os.environ", {"TALLER_SIGNATURE_PATH": ""}),
+        ):
+            rendered = PdfReader(BytesIO(budget_pdf(budget)))
+        self.assertIn("FT MOTORS", rendered.pages[0].extract_text())
+        self.assertFalse(rendered.pages[0].images)
+
     def test_professional_pdf_contains_budget_details_and_omits_customer_phone(self):
         from unittest.mock import patch
         from pypdf import PdfReader
@@ -1753,7 +1769,7 @@ class BudgetModelAndWebTests(TestCase):
         text = " ".join("\n".join(page.extract_text() or "" for page in rendered.pages).split())
 
         for expected in (
-            "FT MOTORS", "PRESUPUESTO", "DOCUMENTO NO VÁLIDO COMO FACTURA", "P-000321",
+            "PRESUPUESTO", "DOCUMENTO NO VÁLIDO COMO FACTURA", "P-000321",
             "Versión 2", "Pilar,", "Municipalidad del Pilar", "Rivadavia 660, Pilar",
             "30-99900582-5", "Referencia: Mecánica", "De nuestra mayor consideración",
             "Cambio de embrague", "BB-123-CC", "Ford", "Ranger", "Blanca",
@@ -1765,6 +1781,8 @@ class BudgetModelAndWebTests(TestCase):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)
         self.assertNotIn("555-CLIENTE-PRIVADO", text)
+        # The FT MOTORS logo is an image; without a signature it is the only one.
+        self.assertEqual(len(rendered.pages[0].images), 1)
 
     def test_pdf_omits_missing_optional_details_and_uses_configured_signature(self):
         from io import BytesIO
@@ -1794,7 +1812,7 @@ class BudgetModelAndWebTests(TestCase):
         self.assertNotIn("Color:", text)
         self.assertNotIn("Rivadavia", text)
         self.assertIn("Revisión <del>segura</del>", text)
-        self.assertTrue(rendered.pages[0].images)
+        self.assertEqual(len(rendered.pages[0].images), 2)  # logo + signature
 
         with TemporaryDirectory() as temp_dir:
             media_dir = Path(temp_dir) / "media"
@@ -1806,7 +1824,7 @@ class BudgetModelAndWebTests(TestCase):
                 patch.dict("os.environ", {"TALLER_SIGNATURE_PATH": str(private_signature)}),
             ):
                 protected_pdf = PdfReader(BytesIO(budget_pdf(budget)))
-        self.assertFalse(protected_pdf.pages[0].images)
+        self.assertEqual(len(protected_pdf.pages[0].images), 1)  # logo only
 
     def test_pdf_repeats_table_heading_when_long_observations_span_pages(self):
         from io import BytesIO

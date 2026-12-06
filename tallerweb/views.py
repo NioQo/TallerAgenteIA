@@ -224,8 +224,36 @@ def complete_work(request, pk, from_section=False):
     return redirect("vehicle_detail", pk=budget.vehicle_id)
 
 
-def _part_form_errors(name, raw_price, exclude_pk=None):
-    """Validate a catalog part submission. Returns (name, price, errors)."""
+PART_ORDER_MARGIN_ASC = "margen_asc"
+PART_ORDER_MARGIN_DESC = "margen_desc"
+
+
+def _part_name_key(part):
+    return part_ops.normalize_name(part.description), part.description, part.pk
+
+
+def _sort_parts(parts, order):
+    """Alphabetical by default; by markup when asked, with unknown purchase prices always last."""
+    parts = sorted(parts, key=_part_name_key)
+    if order not in (PART_ORDER_MARGIN_ASC, PART_ORDER_MARGIN_DESC):
+        return parts, ""
+    known = [part for part in parts if part.margin is not None]
+    unknown = [part for part in parts if part.margin is None]
+
+    def markup(part):
+        return (part.suggested_unit_price - part.purchase_unit_price) / part.purchase_unit_price
+
+    # sorted() is stable, so equal margins keep the alphabetical order in both directions.
+    known.sort(key=markup, reverse=order == PART_ORDER_MARGIN_DESC)
+    return known + unknown, order
+
+
+def _part_form_values(request):
+    return {key: request.POST.get(key, "") for key in ("name", "price", "purchase_price")}
+
+
+def _part_form_errors(name, raw_price, exclude_pk=None, raw_purchase_price=None):
+    """Validate a catalog part submission. Returns (name, price, purchase_price, errors)."""
     errors = {}
     try:
         name = part_ops.clean_name(name)
@@ -244,32 +272,43 @@ def _part_form_errors(name, raw_price, exclude_pk=None):
     except ValueError as error:
         price = None
         errors["price"] = str(error)
-    return name, price, errors
+    purchase_price = None
+    try:
+        purchase_price = part_ops.clean_purchase_price(raw_purchase_price)
+    except ValueError as error:
+        errors["purchase_price"] = str(error)
+    return name, price, purchase_price, errors
 
 
 @login_required
 def part_list(request):
     query = request.GET.get("q", "").strip()
-    parts = sorted(PartCatalog.objects.all(),
-                   key=lambda part: (part_ops.normalize_name(part.description), part.description, part.pk))
+    parts = list(PartCatalog.objects.all())
     if query:
         needle = part_ops.normalize_name(query)
         parts = [part for part in parts if needle in part_ops.normalize_name(part.description)]
-    return render(request, "part_list.html", {"parts": parts, "query": query,
-                                               "catalog_empty": not PartCatalog.objects.exists()})
+    parts, order = _sort_parts(parts, request.GET.get("orden", ""))
+    next_margin_order = PART_ORDER_MARGIN_DESC if order == PART_ORDER_MARGIN_ASC else PART_ORDER_MARGIN_ASC
+    return render(request, "part_list.html", {
+        "parts": parts, "query": query, "order": order,
+        "next_margin_order": next_margin_order,
+        "catalog_empty": not PartCatalog.objects.exists(),
+    })
 
 
 @login_required
 def part_create(request):
-    values = {"name": "", "price": ""}
+    values = {"name": "", "price": "", "purchase_price": ""}
     errors = {}
     if request.method == "POST":
-        values = {"name": request.POST.get("name", ""), "price": request.POST.get("price", "")}
-        name, price, errors = _part_form_errors(values["name"], values["price"])
+        values = _part_form_values(request)
+        name, price, purchase_price, errors = _part_form_errors(values["name"], values["price"],
+                                                                raw_purchase_price=values["purchase_price"])
         if not errors:
             try:
                 with transaction.atomic():
-                    PartCatalog.objects.create(description=name, suggested_unit_price=price)
+                    PartCatalog.objects.create(description=name, suggested_unit_price=price,
+                                               purchase_unit_price=purchase_price)
             except IntegrityError:
                 errors["name"] = "Ya existe un repuesto con ese nombre."
             else:
@@ -281,16 +320,19 @@ def part_create(request):
 @login_required
 def part_edit(request, pk):
     part = get_object_or_404(PartCatalog, pk=pk)
-    values = {"name": part.description, "price": f"{part.suggested_unit_price:.2f}"}
+    values = {"name": part.description, "price": f"{part.suggested_unit_price:.2f}",
+              "purchase_price": "" if part.purchase_unit_price is None else f"{part.purchase_unit_price:.2f}"}
     errors = {}
     if request.method == "POST":
-        values = {"name": request.POST.get("name", ""), "price": request.POST.get("price", "")}
-        name, price, errors = _part_form_errors(values["name"], values["price"], exclude_pk=part.pk)
+        values = _part_form_values(request)
+        name, price, purchase_price, errors = _part_form_errors(values["name"], values["price"], exclude_pk=part.pk,
+                                                                raw_purchase_price=values["purchase_price"])
         if not errors:
             try:
                 with transaction.atomic():
                     part.description = name
                     part.suggested_unit_price = price
+                    part.purchase_unit_price = purchase_price
                     part.save()
             except IntegrityError:
                 errors["name"] = "Ya existe un repuesto con ese nombre."

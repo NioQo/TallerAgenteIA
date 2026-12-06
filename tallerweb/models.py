@@ -90,7 +90,10 @@ class BudgetItem(models.Model):
 
 class PartCatalog(models.Model):
     description = models.CharField("repuesto", max_length=200, unique=True)
-    suggested_unit_price = models.DecimalField("precio sugerido", max_digits=12, decimal_places=2)
+    suggested_unit_price = models.DecimalField("precio de venta", max_digits=12, decimal_places=2)
+    # Internal only: never shown on a budget or anything the customer receives.
+    purchase_unit_price = models.DecimalField("precio de compra", max_digits=12, decimal_places=2,
+                                              null=True, blank=True)
     updated_at = models.DateTimeField("última actualización", auto_now=True)
 
     class Meta:
@@ -100,6 +103,13 @@ class PartCatalog(models.Model):
 
     def __str__(self):
         return self.description
+
+    @property
+    def margin(self):
+        """Profit margin as markup over the purchase price, or None when the purchase price is unknown."""
+        from tallerweb.part_ops import profit_margin
+
+        return profit_margin(self.suggested_unit_price, self.purchase_unit_price)
 
 
 class BudgetDraft(models.Model):

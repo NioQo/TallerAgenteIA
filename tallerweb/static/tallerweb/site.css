@@ -340,13 +340,23 @@ article + article { margin-top: 1rem; }
 .part-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .part-table th, .part-table td { padding: .6rem .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .part-table .num { text-align: right; }
+.part-table thead .col-name { width: 19%; }
+.part-table thead .col-actions { width: 260px; }
+.part-note { margin: 0 0 .75rem; color: var(--muted); }
+.part-table .sort-link { color: inherit; }
+.part-table .margin-loss { color: var(--red-text); font-weight: 600; }
+.part-form .field-help { margin: .25rem 0 0; color: var(--muted); }
+.part-sort-mobile { display: none; }
 .part-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 @media (max-width: 760px) {
   .part-search-form { grid-template-columns: 1fr; }
+  .part-sort-mobile { display: flex; flex-wrap: wrap; gap: 1rem; }
   .part-table, .part-table tbody, .part-table tr, .part-table th, .part-table td { display: block; width: 100%; }
   .part-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .part-table tr { padding: .75rem 0; border-bottom: 1px solid var(--line); }
-  .part-table th, .part-table td { border-bottom: 0; padding: .2rem 0; text-align: left; }
-  .part-table td.num::before { content: "Último precio: ARS "; }
-  .part-table td:nth-of-type(2)::before { content: "Última actualización: "; }
+  .part-table th, .part-table td, .part-table td.num { border-bottom: 0; padding: .2rem 0; text-align: left; }
+  .part-table td.col-sale::before { content: "Precio de venta: ARS "; }
+  .part-table td.col-purchase::before { content: "Precio de compra: ARS "; }
+  .part-table td.col-margin::before { content: "Margen de beneficio: ARS "; }
+  .part-table td.col-date::before { content: "Última actualización: "; }
 }

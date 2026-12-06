@@ -5,7 +5,7 @@
     <div>
       <p class="eyebrow">Catálogo de precios</p>
       <h1 class="page-title">Repuestos</h1>
-      <p class="page-intro">Último precio conocido de cada repuesto. Cambiarlo aquí no modifica presupuestos, trabajos ni PDF ya emitidos.</p>
+      <p class="page-intro">Último precio de venta y de compra de cada repuesto. Cambiarlos aquí no modifica presupuestos, trabajos ni PDF ya emitidos.</p>
     </div>
     <p><a class="button" href="{% url 'part_create' %}">Nuevo repuesto</a></p>
   </header>
@@ -20,16 +20,36 @@
   <section class="results-section" aria-labelledby="part-list-heading">
     <h2 id="part-list-heading">Listado</h2>
     {% if parts %}
+      <p class="part-note">El precio de compra y el margen son internos: no aparecen en los presupuestos. El margen es lo que se gana sobre el precio de compra.</p>
+      {% url 'part_list' as list_url %}
+      {% with base_query=query|urlencode %}
+      <p class="part-sort-mobile">
+        <a href="{{ list_url }}?{% if query %}q={{ base_query }}&amp;{% endif %}orden={{ next_margin_order }}">Ordenar por margen {% if order == "margen_asc" %}(mayor a menor){% else %}(menor a mayor){% endif %}</a>
+        {% if order %}<a href="{{ list_url }}{% if query %}?q={{ base_query }}{% endif %}">Orden alfabético</a>{% endif %}
+      </p>
       <div class="table-scroll">
         <table class="part-table">
-          <caption class="visually-hidden">Repuestos del catálogo de precios, en orden alfabético</caption>
-          <thead><tr><th scope="col">Repuesto</th><th scope="col" class="num">Último precio (ARS)</th><th scope="col">Última actualización</th><th scope="col">Acciones</th></tr></thead>
+          <caption class="visually-hidden">Repuestos del catálogo de precios, {% if order == "margen_asc" %}ordenados por margen de beneficio de menor a mayor{% elif order == "margen_desc" %}ordenados por margen de beneficio de mayor a menor{% else %}en orden alfabético{% endif %}</caption>
+          <thead><tr>
+            <th scope="col" class="col-name"{% if not order %} aria-sort="ascending"{% endif %}><a class="sort-link" href="{{ list_url }}{% if query %}?q={{ base_query }}{% endif %}">Repuesto</a></th>
+            <th scope="col" class="num">Último precio de venta (ARS)</th>
+            <th scope="col" class="num">Último precio de compra (ARS)</th>
+            <th scope="col" class="num"{% if order == "margen_asc" %} aria-sort="ascending"{% elif order == "margen_desc" %} aria-sort="descending"{% endif %}>
+              <a class="sort-link" href="{{ list_url }}?{% if query %}q={{ base_query }}&amp;{% endif %}orden={{ next_margin_order }}">Margen de beneficio (ARS y %)<span aria-hidden="true">{% if order == "margen_asc" %} ▲{% elif order == "margen_desc" %} ▼{% else %} ↕{% endif %}</span><span class="visually-hidden">: ordenar {% if order == "margen_asc" %}de mayor a menor{% else %}de menor a mayor{% endif %}</span></a>
+            </th>
+            <th scope="col">Última actualización</th>
+            <th scope="col" class="col-actions">Acciones</th>
+          </tr></thead>
           <tbody>
             {% for part in parts %}
               <tr>
                 <th scope="row">{{ part.description }}</th>
-                <td class="num">{{ part.suggested_unit_price|floatformat:2 }}</td>
-                <td>{{ part.updated_at|date:"d/m/Y H:i" }}</td>
+                <td class="num col-sale">{{ part.suggested_unit_price|floatformat:2 }}</td>
+                <td class="num col-purchase">{% if part.purchase_unit_price is not None %}{{ part.purchase_unit_price|floatformat:2 }}{% else %}<span aria-label="Sin precio de compra">—</span>{% endif %}</td>
+                {% with margin=part.margin %}
+                <td class="num col-margin{% if margin.is_loss %} margin-loss{% endif %}">{% if margin %}{{ margin.amount|floatformat:2 }} ({{ margin.percent }} %){% if margin.is_loss %} <strong>pérdida</strong>{% endif %}{% else %}<span aria-label="Sin margen: falta el precio de compra">—</span>{% endif %}</td>
+                {% endwith %}
+                <td class="col-date">{{ part.updated_at|date:"d/m/Y H:i" }}</td>
                 <td class="part-actions">
                   <a class="button button-secondary" href="{% url 'part_edit' part.pk %}">Editar<span class="visually-hidden"> {{ part.description }}</span></a>
                   <a class="button button-secondary" href="{% url 'part_delete' part.pk %}">Eliminar<span class="visually-hidden"> {{ part.description }}</span></a>
@@ -39,6 +59,7 @@
           </tbody>
         </table>
       </div>
+      {% endwith %}
     {% elif catalog_empty %}
       <p class="empty-state">Todavía no hay repuestos en el catálogo. Se agregan al confirmar presupuestos o con "Nuevo repuesto".</p>
     {% else %}

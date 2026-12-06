@@ -206,14 +206,14 @@ class UnreadableSignatureTests(TestCase):
                 text = "\n".join(page.extract_text() or "" for page in rendered.pages)
                 self.assertIn("Firma", text)
                 self.assertIn("P-FIRMA", text)
-                self.assertFalse(rendered.pages[0].images)
+                self.assertEqual(len(rendered.pages[0].images), 1)  # logo only
 
     def test_a_directory_instead_of_a_file_also_leaves_a_line_to_sign(self):
         from pypdf import PdfReader
         with TemporaryDirectory() as temp_dir, patch.dict("os.environ", {"TALLER_SIGNATURE_PATH": temp_dir}):
             rendered = PdfReader(BytesIO(budget_pdf(self.budget)))
         self.assertIn("Firma", rendered.pages[0].extract_text())
-        self.assertFalse(rendered.pages[0].images)
+        self.assertEqual(len(rendered.pages[0].images), 1)  # logo only
 
 
 # --- 4. Deleted part ---------------------------------------------------------------------------------------

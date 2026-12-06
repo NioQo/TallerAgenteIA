@@ -21,7 +21,8 @@ HEADERS = {
                                      "observacion"],
     "trabajos_terminados.csv": ["numero_presupuesto", "patente", "fecha_cierre", "importe_final_cobrado"],
     "repuestos_utilizados.csv": ["numero_presupuesto", "repuesto", "cantidad"],
-    "catalogo_precios.csv": ["repuesto", "precio_sugerido", "ultima_actualizacion"],
+    "catalogo_precios.csv": ["repuesto", "precio_sugerido", "ultima_actualizacion", "precio_compra",
+                             "margen_porcentaje"],
 }
 
 
@@ -74,9 +75,13 @@ def _rows():
         used.extend([text(work.budget.number), text(item.description), item.quantity] for item in work.items.all())
     yield "trabajos_terminados.csv", closed
     yield "repuestos_utilizados.csv", used
-    yield "catalogo_precios.csv", [
-        [text(part.description), amount(part.suggested_unit_price), local_date(part.updated_at)]
-        for part in PartCatalog.objects.order_by("description", "pk")]
+    catalog = []
+    for part in PartCatalog.objects.order_by("description", "pk"):
+        margin = part.margin
+        catalog.append([text(part.description), amount(part.suggested_unit_price), local_date(part.updated_at),
+                        "" if part.purchase_unit_price is None else amount(part.purchase_unit_price),
+                        "" if margin is None else margin.percent])
+    yield "catalogo_precios.csv", catalog
 
 
 def build_export_zip():

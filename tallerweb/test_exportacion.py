@@ -21,7 +21,7 @@ HEADERS = {
     "repuestos_presupuestados.csv": "numero_presupuesto;repuesto;cantidad;precio_unitario;subtotal;observacion",
     "trabajos_terminados.csv": "numero_presupuesto;patente;fecha_cierre;importe_final_cobrado",
     "repuestos_utilizados.csv": "numero_presupuesto;repuesto;cantidad",
-    "catalogo_precios.csv": "repuesto;precio_sugerido;ultima_actualizacion",
+    "catalogo_precios.csv": "repuesto;precio_sugerido;ultima_actualizacion;precio_compra;margen_porcentaje",
 }
 
 
@@ -161,7 +161,17 @@ class ExportDataTests(TestCase):
         self.assertEqual(rows["trabajos_terminados.csv"][1][3], "99000,00")
         self.assertEqual(rows["repuestos_utilizados.csv"][1], ["P-000003", "Bujía", "4"])
         self.assertEqual(rows["catalogo_precios.csv"][1][:2], ["Bujía", "2500,00"])
+        self.assertEqual(rows["catalogo_precios.csv"][1][3:], ["", ""])
         self.assertEqual(rows["presupuestos.csv"][1][8], "Trabajo terminado")
+
+    def test_catalog_includes_purchase_price_and_margin(self):
+        PartCatalog.objects.create(description="Filtro", suggested_unit_price=Decimal("15000"),
+                                   purchase_unit_price=Decimal("10000"))
+        PartCatalog.objects.create(description="Pastillas", suggested_unit_price=Decimal("8000"),
+                                   purchase_unit_price=Decimal("10000"))
+        _, rows = read_zip(self.download())
+        self.assertEqual([row[3:] for row in rows["catalogo_precios.csv"][1:]],
+                         [["10000,00", "50"], ["10000,00", "-20"]])
 
     def test_formula_like_text_is_neutralized_but_numbers_and_dates_are_not(self):
         vehicle = self.make_vehicle(customer_name="=HYPERLINK(1)", customer_phone="+54 11 5555",
