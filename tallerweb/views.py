@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 
 from tallerweb.export import build_export_zip, export_filename
 from tallerweb import indicators, part_ops
-from tallerweb.budget_section import budget_action_redirect, render_budget_section
+from tallerweb.budget_section import RETURNABLE_STATUSES, budget_action_redirect, render_budget_section
 from tallerweb.models import Budget, CompletedWork, PartCatalog, Vehicle, WorkItem
 from tallerweb.vehicles import plate_search
 from datetime import date
@@ -122,6 +122,10 @@ def vehicle_detail(request, pk, closure_errors=None, closure_values=None):
     for budget in vehicle.budgets.all():
         budget.closure_form_errors = (closure_errors or {}).get(budget.pk, {})
         budget.closure_form_values = (closure_values or {}).get(budget.pk, {})
+        # Same rules as the section: only the current version can be decided, corrected or returned.
+        budget.is_current = not budget.next_versions.exists()
+        budget.can_correct = budget.is_current and budget.status == Budget.Status.PENDING
+        budget.can_return_to_pending = budget.is_current and budget.status in RETURNABLE_STATUSES
     return render(request, "vehicle_detail.html", {
         "vehicle": vehicle,
     })

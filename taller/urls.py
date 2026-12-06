@@ -34,6 +34,8 @@ urlpatterns = [
     path("presupuestos/<int:pk>/registrar-cierre/", complete_work,
          {"from_section": True}, name="section_complete_work"),
     path("presupuestos/<int:pk>/volver-a-pendiente/", return_to_pending, name="return_to_pending"),
+    path("presupuestos/<int:pk>/ficha/volver-a-pendiente/", return_to_pending,
+         {"from_vehicle": True}, name="vehicle_return_to_pending"),
     path("presupuestos/<int:pk>/vista-previa/", xframe_options_sameorigin(budget_pdf_download),
          {"inline": True}, name="budget_preview"),
     path("presupuestos/<int:pk>/decision/", decide_budget, name="decide_budget"),

@@ -7,7 +7,8 @@
       <p class="eyebrow"><a href="{% url 'dashboard' %}">← Volver a vehículos</a></p>
       <h1 class="page-title">{{ vehicle.plate }}</h1>
       <p class="page-intro">Historial del vehículo · {{ vehicle.make }} {{ vehicle.model }}</p>
-      <p><a class="button button-secondary" href="{% url 'vehicle_edit' vehicle.pk %}">Editar vehículo</a></p>
+      <p><a class="button" href="{% url 'budget_new' %}{% querystring patente=vehicle.plate %}">Nuevo presupuesto para este vehículo</a>
+        <a class="button button-secondary" href="{% url 'vehicle_edit' vehicle.pk %}">Editar vehículo</a></p>
     </header>
     {% if messages %}<div role="status">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
     <section class="vehicle-facts" aria-label="Datos del vehículo"><dl>
@@ -69,6 +70,12 @@
           {% if budget.labor_observation %}<p class="labor-observation"><span class="observation-label">Observación de mano de obra:</span> {{ budget.labor_observation }}</p>{% endif %}
           <p class="budget-total">Total del presupuesto <strong>ARS {{ budget.total|floatformat:2 }}</strong></p></div>
           {% if budget.pdf %}<p><a class="button button-secondary" href="{% url 'budget_pdf_download' budget.pk %}">Descargar PDF</a></p>{% endif %}
+          <div class="budget-actions" role="group" aria-label="Más acciones para {{ budget.number }}">
+            {% if budget.can_correct %}<a class="button button-secondary" href="{% url 'budget_correct' budget.pk %}">Corregir</a>{% endif %}
+            {% if budget.can_return_to_pending %}<a class="button button-secondary" href="{% url 'vehicle_return_to_pending' budget.pk %}">Volver a pendiente</a>{% endif %}
+            <a class="button button-secondary" href="{% url 'budget_duplicate' budget.pk %}">Duplicar</a>
+            <a class="button button-secondary" href="{% url 'budget_section' %}{% if budget.is_current %}{% querystring vista='documento' presupuesto=budget.pk %}{% else %}{% querystring vista='documento' presupuesto=budget.pk historicas='1' %}{% endif %}">Ver en Presupuestos</a>
+          </div>
         </article>
       {% empty %}
         <p>Todavía no hay presupuestos.</p>

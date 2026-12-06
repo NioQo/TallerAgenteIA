@@ -155,7 +155,8 @@ def render_budget_section(request, *, closure_budget=None, closure_errors=None, 
 
 @login_required
 @require_http_methods(["GET", "POST"])
-def return_to_pending(request, pk):
+def return_to_pending(request, pk, *, from_vehicle=False):
+    """Same rules from the section and from the vehicle record; each one returns to where it was used."""
     returnable = budget_versions().filter(is_historical=False, status__in=RETURNABLE_STATUSES)
     budget = get_object_or_404(returnable, pk=pk)
     if request.method == "POST":
@@ -165,15 +166,20 @@ def return_to_pending(request, pk):
         if not changed:
             return HttpResponseBadRequest("El estado del presupuesto cambió.")
         budget.status = Budget.Status.PENDING
+        if from_vehicle:
+            return redirect("vehicle_detail", pk=budget.vehicle_id)
         return budget_action_redirect(request, budget)
 
-    filters = section_filters(request.GET)
-    view = request.GET.get("vista")
-    if view not in VIEWS:
-        view = "documento"
+    if from_vehicle:
+        back_url = reverse("vehicle_detail", args=[budget.vehicle_id])
+    else:
+        filters = section_filters(request.GET)
+        view = request.GET.get("vista")
+        if view not in VIEWS:
+            view = "documento"
+        back_url = section_url(filters, view, budget.pk if view == "documento" else None)
     return render(request, "budgets/return_to_pending.html", {
-        "budget_section_active": True, "budget": budget,
-        "back_url": section_url(filters, view, budget.pk if view == "documento" else None),
+        "budget_section_active": not from_vehicle, "budget": budget, "back_url": back_url,
     })
 
 
