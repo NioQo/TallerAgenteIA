@@ -32,7 +32,6 @@
           {% else %}
             <span class="brand-mark" aria-hidden="true">{{ workshop.logo_text }}</span>
           {% endif %}
-          <small>{{ workshop.tagline }}</small>
         </span>
       </a>
       <nav class="site-nav" aria-label="Navegación principal">
@@ -42,11 +41,12 @@
           <a href="{% url 'part_list' %}" {% if request.resolver_match.url_name == 'part_list' or request.resolver_match.url_name == 'part_create' or request.resolver_match.url_name == 'part_edit' or request.resolver_match.url_name == 'part_delete' %}aria-current="page"{% endif %}>Repuestos</a>
           <a href="{% url 'business_indicators' %}" {% if request.resolver_match.url_name == 'business_indicators' %}aria-current="page"{% endif %}>Indicadores</a>
           <a href="{% url 'monthly_summary' %}" {% if request.resolver_match.url_name == 'monthly_summary' %}aria-current="page"{% endif %}>Resumen mensual</a>
+          <span class="nav-user" title="Sesión iniciada">{{ request.user.username }}</span>
           <form method="post" action="{% url 'logout' %}" class="nav-logout">{% csrf_token %}<button class="nav-link" type="submit">Cerrar sesión</button></form>
         {% else %}
           <a href="{% url 'login' %}" {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>Acceso</a>
         {% endif %}
-        <button class="nav-link theme-toggle" type="button" id="theme-toggle"><span aria-hidden="true" class="theme-icon">☾</span> <span class="theme-label">Modo oscuro</span></button>
+        <button class="nav-link theme-toggle" type="button" id="theme-toggle"><span class="theme-label">Modo oscuro</span></button>
       </nav>
       <p class="visually-hidden" id="theme-status" role="status" aria-live="polite"></p>
     </div>

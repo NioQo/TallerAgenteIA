@@ -2,10 +2,8 @@
 {% block title %}Vehículos{% endblock %}
 {% block content %}
     <header class="dashboard-heading">
-      <div><p class="eyebrow">Gestión del taller</p>
-      <h1 class="page-title">Vehículos del taller</h1>
+      <div><h1 class="page-title">Vehículos del taller</h1>
       <p class="page-intro">Presupuestos e historial de los vehículos atendidos.</p></div>
-      <p class="session-chip">Sesión: <strong>{{ request.user.username }}</strong></p>
     </header>
     <section class="panel" aria-labelledby="filters-heading">
     <h2 id="filters-heading">Buscar y filtrar</h2>
@@ -28,10 +26,10 @@
     {% for error in filter_errors %}<p role="alert">{{ error }}</p>{% endfor %}
     {% if not filter_errors and filters_active and not budgets and not vehicles %}<p>No se encontraron vehículos ni presupuestos con esos filtros.</p>{% endif %}
     <section class="results-section" aria-labelledby="budgets-list-heading"><h2 id="budgets-list-heading">Presupuestos encontrados</h2>
-    {% if budgets %}<ul class="record-list">{% for budget in budgets %}<li class="record-row"><span class="record-date">{{ budget.created_at|date:"d/m/Y" }}</span><span><strong>{{ budget.number }}</strong><small>{{ budget.vehicle.plate }} · {{ budget.vehicle.get_customer_type_display }}</small></span><a class="button button-secondary" href="{% url 'vehicle_detail' budget.vehicle_id %}">Ver historial</a></li>{% endfor %}</ul>
+    {% if budgets %}<ul class="record-list">{% for budget in budgets %}<li class="record-row"><span class="record-date">{{ budget.created_at|date:"d/m/Y" }}</span><span><strong>{{ budget.number }}</strong><small>{{ budget.vehicle.plate }} · {{ budget.vehicle.get_customer_type_display }}</small></span><a class="text-link" href="{% url 'vehicle_detail' budget.vehicle_id %}">Ver historial</a></li>{% endfor %}</ul>
     {% elif not filter_errors and not filters_active %}<p class="empty-state">Todavía no hay presupuestos registrados.</p>{% endif %}</section>
     <section class="results-section" aria-labelledby="vehicles-list-heading"><h2 id="vehicles-list-heading">Vehículos</h2>
     {% if vehicles %}
-      <ul class="record-list">{% for vehicle in vehicles %}<li class="record-row"><span><a href="{% url 'vehicle_detail' vehicle.pk %}"><strong>{{ vehicle.plate }}</strong></a><small>{{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.get_customer_type_display }}</small></span><a class="text-link" href="{% url 'vehicle_detail' vehicle.pk %}">Abrir historial <span aria-hidden="true">→</span></a></li>{% endfor %}</ul>
+      <ul class="record-list">{% for vehicle in vehicles %}<li class="record-row"><span><a href="{% url 'vehicle_detail' vehicle.pk %}"><strong>{{ vehicle.plate }}</strong></a><small>{{ vehicle.make }} {{ vehicle.model }} · {{ vehicle.get_customer_type_display }}</small></span><a class="text-link" href="{% url 'vehicle_detail' vehicle.pk %}">Abrir historial</a></li>{% endfor %}</ul>
     {% elif not filter_errors and not filters_active %}<p class="empty-state">Todavía no hay vehículos registrados.</p>{% endif %}</section>
 {% endblock %}

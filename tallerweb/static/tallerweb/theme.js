@@ -22,7 +22,6 @@ document.addEventListener("keyup", function (event) {
   function render() {
     var dark = root.getAttribute("data-theme") === "dark";
     button.querySelector(".theme-label").textContent = dark ? "Modo claro" : "Modo oscuro";
-    button.querySelector(".theme-icon").textContent = dark ? "☀" : "☾";
   }
 
   button.addEventListener("click", function () {

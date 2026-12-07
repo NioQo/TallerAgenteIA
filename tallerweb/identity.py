@@ -11,14 +11,15 @@ ADDRESS = "Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires"
 TITULAR = "Germán Tomkowicz"
 CUIT = "20-24786339-8"
 
-# Text logo used while no real file exists. To use a real logo, set
-# LOGO_STATIC_PATH to a path under static/ (SVG or transparent PNG), e.g.
-# "tallerweb/logo-ft-motors.svg"; the web then shows it instead of the text.
+# Text logo, used when no logo file is set.
 LOGO_TEXT = NAME
-LOGO_STATIC_PATH = ""
-# Logo image for budget PDFs (path under static/). It is black on transparent,
-# so it is not used on the web, which has a dark mode. Empty -> text logo.
+# Logo image for budget PDFs (path under static/), black on transparent.
+# Empty -> text logo.
 PDF_LOGO_STATIC_PATH = "tallerweb/logo-ft-motors-pdf.png"
+# Logo for the web header (path under static/). The header is black in both
+# themes, so site.css shows this black-on-transparent file inverted to white.
+# Empty -> text logo.
+LOGO_STATIC_PATH = PDF_LOGO_STATIC_PATH
 
 IDENTITY = {
     "name": NAME,

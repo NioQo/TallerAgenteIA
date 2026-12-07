@@ -18,7 +18,7 @@
         <a class="budget-control" href="{{ section_url }}{% querystring filters vista=value recordar='1' %}" {% if view == value %}aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
-    <a class="button budgets-new" href="{% url 'budget_new' %}" {% if editor.form.mode == "new" %}aria-current="page"{% endif %}>+ Nuevo presupuesto</a>
+    <a class="button budgets-new" href="{% url 'budget_new' %}" {% if editor.form.mode == "new" %}aria-current="page"{% endif %}>Nuevo presupuesto</a>
   </header>
   {% if messages %}
     <div class="budgets-flash" role="status">

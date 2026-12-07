@@ -87,7 +87,7 @@
           {% for row in editor.rows %}{% include "budgets/editor_row.html" with number=forloop.counter %}{% endfor %}
         </div>
         <template data-row-template>{% include "budgets/editor_row.html" with row=None number="" %}</template>
-        <button class="budget-control" type="button" data-add-row>+ Agregar repuesto</button>
+        <button class="budget-control" type="button" data-add-row>Agregar repuesto</button>
       </fieldset>
 
       <fieldset class="editor-section">
@@ -115,7 +115,7 @@
       </div>
 
       <div class="form-actions">
-        {% if not editor.blocked %}<button type="submit" name="accion" value="revisar">Revisar →</button>{% endif %}
+        {% if not editor.blocked %}<button type="submit" name="accion" value="revisar">Revisar</button>{% endif %}
         <a class="button button-secondary" href="{{ editor.cancel_url }}">{% if editor.blocked %}Volver al presupuesto{% else %}Cancelar{% endif %}</a>
       </div>
 
