@@ -106,9 +106,10 @@
     if (registered) plate.value = registered.plate;
     changeVehicle.hidden = !registered;
     registeredOnly.hidden = !registered;
-    if (registered) registeredOnly.querySelector("a").href = registered.edit_url;
+    if (registered) registeredOnly.href = registered.edit_url;
+    else registeredOnly.removeAttribute("href");
     status.innerHTML = registered
-      ? "<strong>Vehículo registrado.</strong> Puedes actualizar sus datos; se avisa si cambias uno."
+      ? ""
       : pending ? "La búsqueda encontró una patente anterior."
       : plate.value.trim()
         ? "<strong>Vehículo nuevo:</strong> se registra al emitir el presupuesto."

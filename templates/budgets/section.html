@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="{% static 'tallerweb/budgets.css' %}">
   <script src="{% static 'tallerweb/work-items.js' %}" defer></script>
   {% if editor %}<script src="{% static 'tallerweb/budget-editor.js' %}" defer></script>{% endif %}
+  <script src="{% static 'tallerweb/budget-section.js' %}" defer></script>
 {% endblock %}
 {% block content %}
   {% url 'budget_section' as section_url %}
@@ -32,14 +33,15 @@
         <label>Buscar
           <input type="search" name="q" value="{{ query }}" placeholder="Patente, cliente, número o trabajo">
         </label>
+        <label>Estado
+          <select name="estado" data-autosubmit>
+            {% for value, label, count in status_filters %}
+              <option value="{{ value }}" {% if status|default:'' == value %}selected{% endif %}>{{ label }} ({{ count }})</option>
+            {% endfor %}
+          </select>
+        </label>
         <label class="budget-history-filter"><input type="checkbox" name="historicas" value="1" {% if historical %}checked{% endif %}> Ver versiones históricas</label>
-        <button type="submit" name="estado" value="{{ status|default:'' }}">Aplicar filtros</button>
-        <fieldset class="budget-status-filters">
-          <legend>Estado</legend>
-          {% for value, label, count in status_filters %}
-            <button class="budget-control" type="submit" name="estado" value="{{ value }}" aria-pressed="{% if status|default:'' == value %}true{% else %}false{% endif %}">{{ label }} <span>({{ count }})</span></button>
-          {% endfor %}
-        </fieldset>
+        <button type="submit">Aplicar filtros</button>
       </form>
 
       {% if view == "documento" %}

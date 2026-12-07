@@ -310,7 +310,8 @@ class BudgetForm:
     def vehicle_inputs(self):
         notes = {change["field"]: change for change in self.vehicle_changes()}
         return [{"field": field, "label": label, "required": required, "value": self.values[field],
-                 "error": self.errors.get(field, ""), "change": notes.get(field)}
+                 "error": self.errors.get(field, ""), "change": notes.get(field),
+                 "group": "customer" if field.startswith("customer_") else "vehicle"}
                 for field, label, required in VEHICLE_FIELDS]
 
     def changed_registered_data(self):

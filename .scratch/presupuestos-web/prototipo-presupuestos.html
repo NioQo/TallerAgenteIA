@@ -1,0 +1,702 @@
+<!doctype html>
+<!--
+  PROTOTIPO DESCARTABLE — sección "Presupuestos" de la web.
+  Pregunta que responde: ¿cómo se organiza la sección (lista, nuevo, corregir, duplicar, estados)?
+  Cuatro variantes en la misma página, se cambian con la barra amarilla de abajo o con las flechas ← →.
+  Datos de ejemplo en memoria: nada se guarda; recargar reinicia todo. No usa Django ni la base.
+  Se abre con doble clic. Usa la hoja de estilos real: ../../tallerweb/static/tallerweb/site.css
+-->
+<html lang="es" data-theme="hybrid">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTIPO · Presupuestos | FT MOTORS</title>
+<link rel="stylesheet" href="../../tallerweb/static/tallerweb/site.css">
+<style>
+  .proto-banner { padding: .35rem 1rem; background: #ffd400; color: #111; font: 600 .9rem system-ui, sans-serif; text-align: center; }
+  .page-shell { width: min(100% - 2rem, 1280px); }
+  button.btn-sm, .btn-sm { min-height: 34px; padding: .2rem .6rem; font-size: .95rem; letter-spacing: .04em; }
+  button.btn-ghost { border-color: var(--line); background: transparent; color: var(--ink); }
+  button.btn-ghost:hover { border-color: var(--ink); background: var(--paper); color: var(--ink); }
+  button.btn-dark { border-color: var(--graphite); background: var(--graphite); }
+  .acts { display: flex; flex-wrap: wrap; gap: .35rem; }
+  textarea { width: 100%; min-height: 64px; padding: .55rem .7rem; border: 1px solid #6b7280; border-radius: 4px; background: #fff; color: var(--ink); font: inherit; }
+  label.full { display: flex; width: 100%; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .flash { margin-bottom: 1rem; padding: .7rem 1rem; border: 1px solid #8fcca5; border-left: 6px solid #14552d; border-radius: 4px; background: #e2f3e8; color: #14552d; font-weight: 600; }
+  .mode-note { margin: 0 0 1rem; padding: .6rem .9rem; border-left: 4px solid var(--graphite); background: var(--surface); color: var(--muted); }
+  .errs ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+
+  /* Vehículo */
+  .veh-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem 1rem; align-items: start; }
+  .veh-grid label { min-width: 0; }
+  .veh-grid small { font-weight: 500; }
+  .veh-status { grid-column: span 3; align-self: end; margin: 0 0 .6rem; color: var(--muted); }
+  .veh-status b { color: var(--ink); }
+  .opt { color: var(--muted); font-weight: 500; }
+  .v-warn { display: inline-block; padding: .1rem .4rem; border-left: 3px solid #d98a00; background: #fff1d6; color: #6b3a00; font-weight: 600; }
+  .v-banner { margin-top: .9rem; padding: .6rem .9rem; border: 1px solid #e7b766; border-left: 6px solid #d98a00; border-radius: 4px; background: #fff6e3; color: #5c3a00; font-weight: 600; }
+  input.changed, select.changed { border-color: #d98a00; box-shadow: 0 0 0 2px #ffd89a; }
+
+  /* Renglones */
+  .line-info { color: var(--muted); font-size: .88rem; }
+  .m-loss { color: var(--red-text); font-weight: 700; }
+  .m-warn { color: #8a4b00; font-weight: 600; }
+  .m-new { color: #12446b; font-weight: 600; }
+  .m-muted { color: var(--muted); }
+  .tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .tbl th, .tbl td { padding: .4rem .35rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .tbl th { color: var(--muted); font-size: .85rem; }
+  .tbl .num { text-align: right; white-space: nowrap; }
+  .tbl input { min-height: 38px; padding: .3rem .5rem; }
+  .tbl tr.ln td { border-bottom: 0; padding-bottom: 0; }
+  .tbl tr.ln-info td { padding-top: .15rem; }
+
+  /* Revisión */
+  .rv { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  .rv-side h2 { margin-top: 0; }
+  .effects { margin: 0; padding-left: 1.2rem; }
+  .effects li { margin-bottom: .45rem; }
+
+  /* Documento (como el PDF) */
+  .doc { padding: 2rem 2.2rem; border: 1px solid var(--line); border-radius: 2px; background: #fff; color: #16181b; box-shadow: 0 8px 24px rgb(0 0 0 / 14%); }
+  .doc-head { display: flex; justify-content: space-between; align-items: end; padding-bottom: .6rem; border-bottom: 3px solid #c8102e; }
+  .doc-brand { font-family: var(--font-display); font-size: 1.9rem; font-style: italic; font-weight: 800; line-height: 1; }
+  .doc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+  .doc-tot { margin-top: .8rem; }
+  .doc-tot p { display: flex; justify-content: space-between; margin: .2rem 0; }
+  .doc-grand { padding-top: .4rem; border-top: 2px solid #16181b; font-size: 1.15rem; font-weight: 800; }
+  .doc-sign { width: 220px; margin: 2.5rem 0 0 auto; padding-top: .3rem; border-top: 1px solid #16181b; color: #4b525a; font-size: .85rem; text-align: center; }
+  .doc .tbl th { color: #4b525a; }
+  .doc input, .doc textarea, .doc select { min-height: 32px; padding: .2rem .35rem; border: 0; border-bottom: 1px dashed #8b929a; border-radius: 0; background: #fbfbf2; color: #16181b; }
+  .doc label { color: #4b525a; font-size: .85rem; }
+  .doc-internal { color: #6b7280; font-size: .82rem; }
+  .doc-internal::before { content: "interno · "; color: #a50d25; font-weight: 700; }
+
+  /* A: lista + planilla */
+  .a-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: end; gap: 1rem; }
+  .chk { flex-direction: row; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+  .chk input { width: auto; min-height: 0; }
+  .a-edit { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.25rem; align-items: start; }
+  .a-side { position: sticky; top: 1rem; }
+  .a-side .sum p { display: flex; justify-content: space-between; margin: .25rem 0; }
+  .a-side .big { padding-top: .5rem; border-top: 2px solid var(--ink); font-size: 1.4rem; font-weight: 800; }
+  .a-side button { width: 100%; margin-top: .6rem; }
+
+  /* B: tablero */
+  .b-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; align-items: start; }
+  .b-col { padding: .7rem; border: 1px solid var(--line); border-top: 4px solid var(--graphite); border-radius: 6px; background: var(--surface); }
+  .b-col h2 { margin: 0; font-size: 1.2rem; }
+  .b-col.pendiente { border-top-color: #d98a00; } .b-col.aprobado { border-top-color: #14552d; } .b-col.terminado { border-top-color: #12446b; }
+  .b-card { margin-top: .6rem; padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
+  .b-card p { margin: .1rem 0; }
+  .b-card .acts { margin-top: .45rem; }
+  .b-scrim { position: fixed; inset: 0; z-index: 20; background: rgb(0 0 0 / 45%); }
+  .b-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 21; width: min(700px, 100%); padding: 1.25rem 1.25rem 7rem; overflow: auto; background: var(--surface); box-shadow: -10px 0 30px rgb(0 0 0 / 30%); }
+  .b-drawer h2 { margin: 1.2rem 0 .5rem; font-size: 1.25rem; }
+  .b-drawer .veh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .b-drawer .veh-status { grid-column: span 1; }
+  .b-line { display: grid; grid-template-columns: minmax(0, 1fr) 80px 130px 36px; gap: .4rem .5rem; margin-bottom: .6rem; padding: .6rem; border: 1px solid var(--line); border-radius: 4px; }
+  .b-line .wide { grid-column: 1 / -1; }
+  .b-line input { min-height: 38px; padding: .3rem .5rem; }
+  .b-foot { position: fixed; right: 0; bottom: 0; z-index: 22; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(700px, 100%); padding: .7rem 1.25rem; background: var(--graphite); color: #fff; }
+  .b-foot strong { font-size: 1.4rem; }
+  .b-drawer .rv { grid-template-columns: 1fr; }
+  body.drawer-open .proto-sw { bottom: 84px; }
+
+  /* C: lista + documento */
+  .c-wrap { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+  .c-list { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+  button.c-item { display: block; width: 100%; margin-bottom: .4rem; padding: .5rem .7rem; border: 1px solid var(--line); border-left: 5px solid var(--graphite); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 1rem; font-weight: 400; letter-spacing: 0; text-align: left; text-transform: none; }
+  button.c-item:hover { border-color: var(--ink); background: var(--surface); color: var(--ink); }
+  button.c-item[aria-current="true"] { border-left-color: var(--red); background: #fff2f4; }
+  .c-item small { display: block; color: var(--muted); }
+  .c-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  .c-chain { margin-top: .8rem; color: var(--muted); }
+  .c-doc-veh { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem .8rem; margin: 1rem 0; }
+
+  /* D: por patente */
+  .d-hero { padding: 1.5rem; text-align: center; }
+  .d-hero h1 { margin-bottom: .6rem; }
+  .d-plate { display: block; max-width: 460px; margin: 0 auto; }
+  .d-plate input { min-height: 68px; font-family: var(--font-display); font-size: 2.3rem; letter-spacing: .25em; text-align: center; text-transform: uppercase; }
+  .d-vcard { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: center; }
+  .d-two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .d-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-bottom: 1rem; }
+  button.d-step { border: 1px solid var(--line); border-bottom: 5px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; }
+  button.d-step:hover { border-color: var(--ink); background: var(--surface); color: var(--ink); }
+  button.d-step[aria-current="step"] { border-bottom-color: var(--red); }
+  .d-totalbar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding: .7rem 1rem; border-radius: 6px; background: var(--graphite); color: #fff; }
+  .d-totalbar strong { font-size: 1.4rem; }
+  .simple-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+
+  /* C/E a pantalla completa, filtros de estado, selector de vista */
+  body.full .page-shell { width: calc(100% - 3rem); }
+  body.full .c-wrap { grid-template-columns: 380px minmax(0, 1fr); }
+  .c-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
+  button.chip { min-height: 32px; padding: .1rem .65rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: .95rem; letter-spacing: .03em; }
+  button.chip:hover { border-color: var(--ink); background: var(--surface); color: var(--ink); }
+  button.chip.on { border-color: var(--graphite); background: var(--graphite); color: #fff; }
+  .chip span { opacity: .7; }
+  .e-head { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
+  .e-head > button:last-child { margin-left: auto; }
+  .e-tabs { display: inline-flex; overflow: hidden; border: 2px solid var(--graphite); border-radius: 6px; }
+  button.e-tab { min-height: 40px; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); }
+  button.e-tab:hover { background: var(--paper); color: var(--ink); }
+  button.e-tab[aria-selected="true"] { background: var(--graphite); color: #fff; }
+
+  /* Barra del prototipo */
+  .proto-sw { position: fixed; bottom: 16px; left: 50%; z-index: 100; display: flex; align-items: center; gap: .6rem; padding: .35rem .45rem; border: 2px solid #ffd400; border-radius: 999px; background: #111; color: #fff; font: 600 .95rem system-ui, sans-serif; box-shadow: 0 6px 20px rgb(0 0 0 / 40%); transform: translateX(-50%); }
+  .proto-sw button { width: 38px; min-height: 34px; padding: 0; border: 0; border-radius: 999px; background: #ffd400; color: #111; font: 700 1.1rem system-ui, sans-serif; letter-spacing: 0; }
+  .proto-sw button:hover { background: #fff; color: #111; }
+  .proto-sw span { padding-inline: .3rem; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="proto-banner">PROTOTIPO · datos de ejemplo en memoria, nada se guarda · recargar reinicia todo</div>
+<header class="site-header"><div class="header-inner">
+  <a class="brand" href="#"><span class="brand-text"><span class="brand-mark">FT MOTORS</span><small>Taller mecánico</small></span></a>
+  <nav class="site-nav" aria-label="Navegación principal">
+    <a href="#">Vehículos</a><a href="#" aria-current="page">Presupuestos</a><a href="#">Repuestos</a><a href="#">Indicadores</a><a href="#">Resumen mensual</a>
+  </nav>
+</div></header>
+<main id="contenido" class="page-shell"><div id="app"></div></main>
+<footer class="site-footer"><div class="footer-inner">FT MOTORS <span>·</span> prototipo</div></footer>
+<div class="proto-sw" id="sw" role="group" aria-label="Variante del prototipo"></div>
+<datalist id="dl-parts"></datalist><datalist id="dl-plates"></datalist>
+
+<script>
+/* ---------- utilidades ---------- */
+const fmt = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+const money = n => '$ ' + fmt.format(Number(n) || 0);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const normPlate = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const pct = m => (m < 0 ? '−' : '') + Math.abs(Math.round(m * 100)) + ' %';
+const TODAY = '06/12/2026';
+const TYPE_LABEL = { particular: 'Particular', municipalidad: 'Municipalidad' };
+const STATUS_LABEL = { 'pendiente': 'Pendiente', 'aprobado': 'Aprobado', 'rechazado': 'Rechazado', 'trabajo terminado': 'Trabajo terminado' };
+
+/* ---------- datos de ejemplo ---------- */
+const S = {
+  variant: 'A',
+  v: { screen: 'home', step: 1, q: '', st: '', hist: false, cq: '', cst: '', chist: false, pq: '', sel: null, view: 'doc' },
+  ed: null,
+  flash: '',
+  nextId: 8,
+  catalog: [
+    { name: 'Kit de embrague', sale: 185000, purchase: 140000 },
+    { name: 'Rectificado de volante', sale: 45000, purchase: null },
+    { name: 'Disco de freno delantero', sale: 48000, purchase: 36000 },
+    { name: 'Pastillas de freno delanteras', sale: 32000, purchase: 21000 },
+    { name: 'Aceite 10W40 (litro)', sale: 9500, purchase: 7000 },
+    { name: 'Filtro de aceite', sale: 8500, purchase: 5200 },
+    { name: 'Filtro de aire', sale: 11000, purchase: 7600 },
+    { name: 'Correa de distribución', sale: 52000, purchase: 38000 },
+    { name: 'Bomba de agua', sale: 61000, purchase: 44000 },
+    { name: 'Amortiguador delantero', sale: 78000, purchase: 82000 },
+  ],
+  vehicles: [
+    { plate: 'AB123CD', make: 'Volkswagen', model: 'Gol Trend', color: 'Gris', type: 'particular', name: 'Carlos Gómez', phone: '11 4567-8901', address: '', cuit: '' },
+    { plate: 'AE456FG', make: 'Ford', model: 'Ranger', color: 'Blanco', type: 'municipalidad', name: 'Municipalidad de Villa Nueva', phone: '0351 452-1100', address: 'Av. San Martín 450', cuit: '30999123456' },
+    { plate: 'AC789EF', make: 'Fiat', model: 'Cronos', color: '', type: 'particular', name: 'Laura Méndez', phone: '11 3344-5566', address: '', cuit: '' },
+    { plate: 'AD321JK', make: 'Toyota', model: 'Hilux', color: 'Rojo', type: 'municipalidad', name: 'Municipalidad de Villa Nueva', phone: '0351 452-1100', address: 'Av. San Martín 450', cuit: '30999123456' },
+    { plate: 'OPQ482', make: 'Renault', model: 'Kangoo', color: 'Blanco', type: 'particular', name: 'Rubén Sosa', phone: '11 2233-4455', address: 'Belgrano 1220', cuit: '' },
+  ],
+  budgets: [
+    { id: 1, number: 'P-000001', version: 1, prevId: null, plate: 'AB123CD', date: '12/09/2026', desc: 'Cambio de embrague', status: 'trabajo terminado', finalAmount: 335000, labor: 120000, laborObs: '',
+      lines: [{ name: 'Kit de embrague', qty: 1, price: 170000, obs: 'Incluye rulemán' }, { name: 'Rectificado de volante', qty: 1, price: 40000, obs: 'rectificado de volante, apoyo del disco y de placa' }] },
+    { id: 2, number: 'P-000002', version: 1, prevId: null, plate: 'AE456FG', date: '03/10/2026', desc: 'Service de 10.000 km', status: 'aprobado', labor: 35000, laborObs: '',
+      lines: [{ name: 'Aceite 10W40 (litro)', qty: 5, price: 8800, obs: '' }, { name: 'Filtro de aceite', qty: 1, price: 7900, obs: '' }, { name: 'Filtro de aire', qty: 1, price: 10500, obs: '' }] },
+    { id: 3, number: 'P-000003', version: 1, prevId: null, plate: 'AC789EF', date: '15/10/2026', desc: 'Frenos delanteros', status: 'pendiente', labor: 40000, laborObs: '',
+      lines: [{ name: 'Disco de freno delantero', qty: 2, price: 45000, obs: '' }, { name: 'Pastillas de freno delanteras', qty: 1, price: 30000, obs: '' }] },
+    { id: 4, number: 'P-000004', version: 2, prevId: 3, plate: 'AC789EF', date: '18/10/2026', desc: 'Frenos delanteros', status: 'pendiente', labor: 38000, laborObs: 'Incluye purgado del sistema',
+      lines: [{ name: 'Disco de freno delantero', qty: 2, price: 48000, obs: '' }, { name: 'Pastillas de freno delanteras', qty: 1, price: 32000, obs: '' }] },
+    { id: 5, number: 'P-000005', version: 1, prevId: null, plate: 'AD321JK', date: '02/11/2026', desc: 'Distribución completa', status: 'rechazado', labor: 90000, laborObs: '',
+      lines: [{ name: 'Correa de distribución', qty: 1, price: 50000, obs: '' }, { name: 'Bomba de agua', qty: 1, price: 58000, obs: '' }] },
+    { id: 6, number: 'P-000006', version: 1, prevId: null, plate: 'OPQ482', date: '20/11/2026', desc: 'Amortiguadores delanteros', status: 'pendiente', labor: 50000, laborObs: '',
+      lines: [{ name: 'Amortiguador delantero', qty: 2, price: 75000, obs: '' }] },
+    { id: 7, number: 'P-000007', version: 1, prevId: null, plate: 'AE456FG', date: '28/11/2026', desc: 'Revisión de tren delantero', status: 'aprobado', labor: 25000, laborObs: '', lines: [] },
+  ],
+};
+
+/* ---------- consultas ---------- */
+const byId = id => S.budgets.find(b => b.id === id);
+const vehOf = plate => S.vehicles.find(v => v.plate === normPlate(plate));
+const findPart = name => S.catalog.find(p => norm(p.name) === norm(name));
+const isCurrent = b => !S.budgets.some(x => x.prevId === b.id);
+const budgetTotal = b => b.lines.reduce((s, l) => s + l.qty * l.price, 0) + Number(b.labor || 0);
+const nextNumber = () => 'P-' + String(S.budgets.length + 1).padStart(6, '0');
+const badge = st => `<span class="status-badge status-${st.replace(' ', '-')}">${STATUS_LABEL[st]}</span>`;
+function listBudgets({ q = '', st = '', hist = false } = {}) {
+  const nq = norm(q);
+  return S.budgets.slice().reverse().filter(b => (hist || isCurrent(b)) && (!st || b.status === st) &&
+    (!nq || norm(`${b.number} ${b.plate} ${(vehOf(b.plate) || {}).name} ${b.desc}`).includes(nq)));
+}
+
+/* ---------- editor (estado del formulario) ---------- */
+const VEH_FIELDS = [['make', 'Marca', true], ['model', 'Modelo', true], ['color', 'Color', false], ['type', 'Tipo de cliente', true],
+  ['name', 'Cliente', true], ['phone', 'Teléfono', true], ['address', 'Dirección', false], ['cuit', 'CUIT', false]];
+const blankVeh = () => ({ make: '', model: '', color: '', type: 'particular', name: '', phone: '', address: '', cuit: '' });
+const blankLine = () => ({ name: '', qty: '1', price: '', obs: '', oldPrice: null, auto: false });
+
+function setPlate(ed, raw) {
+  ed.plate = normPlate(raw);
+  const v = vehOf(ed.plate);
+  if (v) { ed.veh = { ...v }; delete ed.veh.plate; ed.orig = { ...ed.veh }; ed.isNew = false; }
+  else { if (ed.orig) { ed.veh = blankVeh(); ed.orig = null; } ed.isNew = ed.plate.length >= 6; }
+}
+function newEditor(mode, src, plate) {
+  const ed = { mode, srcId: src ? src.id : null, plate: '', veh: blankVeh(), orig: null, isNew: false, desc: '', lines: [], labor: '', laborObs: '', showErrors: false };
+  if (src) {
+    ed.desc = src.desc; ed.labor = String(src.labor); ed.laborObs = src.laborObs || '';
+    ed.lines = src.lines.map(l => {
+      const line = { name: l.name, qty: String(l.qty), price: String(l.price), obs: l.obs || '', oldPrice: null, auto: false };
+      const p = findPart(l.name);
+      if (mode === 'duplicar' && p && p.sale !== l.price) { line.oldPrice = l.price; line.price = String(p.sale); }
+      return line;
+    });
+    setPlate(ed, src.plate);
+  } else if (plate) setPlate(ed, plate);
+  if (!ed.lines.length && mode === 'nuevo') ed.lines.push(blankLine());
+  return ed;
+}
+const usedLines = ed => ed.lines.filter(l => l.name.trim() || l.price !== '');
+const edParts = ed => usedLines(ed).reduce((s, l) => s + (Number(l.qty) || 0) * (Number(l.price) || 0), 0);
+const edTotal = ed => edParts(ed) + (Number(ed.labor) || 0);
+function edTitle(ed) {
+  const src = ed.srcId ? byId(ed.srcId) : null;
+  if (ed.mode === 'corregir') return `Corregir ${src.number}`;
+  if (ed.mode === 'duplicar') return `Nuevo a partir de ${src.number}`;
+  return 'Nuevo presupuesto';
+}
+function modeNote(ed) {
+  const src = ed.srcId ? byId(ed.srcId) : null;
+  if (ed.mode === 'corregir') return `<p class="mode-note">Al emitir se crea la versión ${src.version + 1} con número nuevo; ${src.number} queda como versión histórica. La patente no se cambia en una corrección.</p>`;
+  if (ed.mode === 'duplicar') return `<p class="mode-note">Copia de ${src.number}, sin vínculo con el original. Los repuestos del catálogo toman el precio de venta actual (se marca si cambió). Podés cambiar la patente para usarlo en otro vehículo.</p>`;
+  return '';
+}
+function vehicleChanges(ed) {
+  if (!ed.orig) return [];
+  return VEH_FIELDS.filter(([f]) => (ed.veh[f] || '') !== (ed.orig[f] || '')).map(([f, label]) => {
+    const show = x => f === 'type' ? TYPE_LABEL[x] : x;
+    return { f, label, from: show(ed.orig[f] || ''), to: show(ed.veh[f] || '') };
+  });
+}
+function catalogChanges(ed) {
+  const out = new Map();
+  usedLines(ed).forEach(l => {
+    const price = Number(l.price), p = findPart(l.name);
+    if (!l.name.trim() || !(price > 0)) return;
+    if (p && price !== p.sale) out.set(norm(p.name), { kind: 'precio', name: p.name, from: p.sale, to: price });
+    if (!p) out.set(norm(l.name), { kind: 'nuevo', name: l.name.trim(), to: price });
+  });
+  return [...out.values()];
+}
+function edErrors(ed) {
+  const e = [];
+  if (!ed.plate) e.push('Falta la patente.');
+  else if (!ed.orig && !ed.isNew) e.push('La patente está incompleta.');
+  if (ed.isNew) VEH_FIELDS.filter(([, , req]) => req).forEach(([f, label]) => { if (!String(ed.veh[f] || '').trim()) e.push(`Falta ${label.toLowerCase()} del vehículo nuevo.`); });
+  if (ed.orig) ['make', 'model', 'name', 'phone'].forEach(f => { if (!String(ed.veh[f] || '').trim()) e.push(`No se puede dejar vacío el dato "${VEH_FIELDS.find(x => x[0] === f)[1]}".`); });
+  if (ed.veh.cuit && ed.veh.cuit.replace(/\D/g, '').length !== 11) e.push('El CUIT debe tener 11 dígitos.');
+  if (!ed.desc.trim()) e.push('Falta la descripción del trabajo.');
+  usedLines(ed).forEach((l, i) => {
+    if (!l.name.trim()) e.push(`Renglón ${i + 1}: falta el repuesto.`);
+    if (!(Number.isInteger(Number(l.qty)) && Number(l.qty) >= 1)) e.push(`Renglón ${i + 1}: la cantidad debe ser un entero mayor que 0.`);
+    if (!(Number(l.price) > 0)) e.push(`Renglón ${i + 1}: falta el precio unitario.`);
+  });
+  if (ed.labor === '' || Number(ed.labor) < 0) e.push('Falta la mano de obra (puede ser 0).');
+  return e;
+}
+function edDoc(ed) {
+  const src = ed.srcId ? byId(ed.srcId) : null;
+  return { number: nextNumber(), version: ed.mode === 'corregir' ? src.version + 1 : 1, date: TODAY, plate: ed.plate, veh: ed.veh, desc: ed.desc,
+    lines: usedLines(ed).map(l => ({ name: l.name, qty: Number(l.qty), price: Number(l.price), obs: l.obs })), labor: Number(ed.labor) || 0, laborObs: ed.laborObs };
+}
+function emit() {
+  const ed = S.ed, src = ed.srcId ? byId(ed.srcId) : null, d = edDoc(ed);
+  if (ed.isNew) S.vehicles.push({ plate: ed.plate, ...ed.veh }); else Object.assign(vehOf(ed.plate), ed.veh);
+  d.lines.forEach(l => { const p = findPart(l.name); if (p) p.sale = l.price; else S.catalog.push({ name: l.name.trim(), sale: l.price, purchase: null }); });
+  const b = { id: S.nextId++, number: d.number, version: d.version, prevId: ed.mode === 'corregir' ? src.id : null, plate: ed.plate, date: TODAY,
+    desc: ed.desc.trim(), status: 'pendiente', labor: d.labor, laborObs: ed.laborObs.trim(), lines: d.lines.map(l => ({ ...l, name: l.name.trim(), obs: (l.obs || '').trim() })) };
+  S.budgets.push(b);
+  S.flash = `Se emitió ${b.number}${b.version > 1 ? ` (versión ${b.version} de ${src.number})` : ''}. (Prototipo: en la web real acá se descarga el PDF.)`;
+  S.ed = null; S.v.screen = 'home'; S.v.step = 1; S.v.sel = b.id;
+}
+
+/* ---------- piezas compartidas de presentación ---------- */
+function actionsHTML(b) {
+  const a = [], cur = isCurrent(b);
+  if (cur && b.status === 'pendiente') a.push(['approve', 'Aprobar', ''], ['reject', 'Rechazar', 'btn-dark'], ['correct', 'Corregir', 'btn-ghost']);
+  if (cur && b.status === 'aprobado') a.push(['close', 'Cerrar trabajo', ''], ['reopen', 'Volver a pendiente', 'btn-ghost']);
+  if (cur && b.status === 'rechazado') a.push(['reopen', 'Volver a pendiente', 'btn-ghost']);
+  a.push(['duplicate', 'Duplicar', 'btn-ghost'], ['pdf', 'PDF', 'btn-ghost']);
+  return `<div class="acts">${a.map(([act, label, cls]) => `<button class="btn-sm ${cls}" data-act="${act}" data-id="${b.id}">${label}</button>`).join('')}</div>`;
+}
+function vehFields(ed) {
+  const lock = ed.mode === 'corregir';
+  const fields = (ed.orig || ed.isNew) ? VEH_FIELDS.map(([f, label, req]) => {
+    const val = ed.veh[f] || '';
+    const changed = ed.orig && (ed.orig[f] || '') && val !== ed.orig[f] ? 'changed' : '';
+    const ctl = f === 'type'
+      ? `<select data-k="veh-${f}" data-veh="${f}" class="${changed}">${Object.entries(TYPE_LABEL).map(([k, l]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`
+      : `<input data-k="veh-${f}" data-veh="${f}" value="${esc(val)}" class="${changed}">`;
+    return `<label><span>${label}${req ? '' : ' <span class="opt">(opcional)</span>'}</span> ${ctl}<small data-out="vwarn:${f}"></small></label>`;
+  }).join('') : '';
+  return `<div class="veh-grid">
+    <label>Patente <input data-k="veh-plate" data-veh="plate" list="dl-plates" value="${esc(ed.plate)}" ${lock ? 'readonly' : ''} autocomplete="off" placeholder="AB123CD"></label>
+    <p class="veh-status" data-out="vstatus"></p>${fields}</div><div data-out="vbanner"></div>`;
+}
+function docHTML(d) {
+  const v = d.veh || {}, parts = d.lines.reduce((s, l) => s + l.qty * l.price, 0);
+  return `<div class="doc">
+    <div class="doc-head"><div><div class="doc-brand">FT MOTORS</div><small>Presupuesto ${esc(d.number)}${d.version > 1 ? ` · versión ${d.version}` : ''}</small></div><div>${esc(d.date)}</div></div>
+    <div class="doc-cols"><div><b>Cliente</b><br>${esc(v.name)}<br>${esc(v.phone)}${v.address ? '<br>' + esc(v.address) : ''}${v.cuit ? '<br>CUIT ' + esc(v.cuit) : ''}</div>
+    <div><b>Vehículo</b><br>${esc(d.plate)} · ${esc(v.make)} ${esc(v.model)}${v.color ? ' · ' + esc(v.color) : ''}</div></div>
+    <p><b>Trabajo:</b> ${esc(d.desc)}</p>
+    <table class="tbl"><colgroup><col><col style="width:60px"><col style="width:120px"><col style="width:120px"></colgroup>
+    <thead><tr><th>Repuesto</th><th class="num">Cant.</th><th class="num">Precio unit.</th><th class="num">Subtotal</th></tr></thead><tbody>
+    ${d.lines.map(l => `<tr><td>${esc(l.name)}${l.obs ? `<br><small>${esc(l.obs)}</small>` : ''}</td><td class="num">${l.qty}</td><td class="num">${money(l.price)}</td><td class="num">${money(l.qty * l.price)}</td></tr>`).join('') || '<tr><td colspan="4"><small>Sin repuestos (solo mano de obra)</small></td></tr>'}
+    </tbody></table>
+    <div class="doc-tot"><p>Repuestos <span>${money(parts)}</span></p><p><span>Mano de obra${d.laborObs ? ` <small>(${esc(d.laborObs)})</small>` : ''}</span> <span>${money(d.labor)}</span></p>
+    <p class="doc-grand">Total <span>${money(parts + Number(d.labor || 0))}</span></p></div>
+    <div class="doc-sign">Firma del titular</div></div>`;
+}
+const budgetDoc = b => ({ ...b, veh: vehOf(b.plate) });
+function effectsHTML(ed) {
+  const src = ed.srcId ? byId(ed.srcId) : null, num = nextNumber(), items = [];
+  if (ed.mode === 'corregir') items.push(`Se emite <b>${num}</b> como <b>versión ${src.version + 1}</b> de ${src.number}; ${src.number} queda como histórica.`);
+  else items.push(`Se emite <b>${num}</b> (versión 1, pendiente) y se genera su PDF.`);
+  if (ed.mode === 'duplicar') items.push(`Se usó ${src.number} como punto de partida; no quedan vinculados.`);
+  if (ed.isNew) items.push(`Se registra el vehículo nuevo <b>${esc(ed.plate)}</b> (${esc(ed.veh.make)} ${esc(ed.veh.model)}, ${esc(ed.veh.name)}).`);
+  vehicleChanges(ed).forEach(c => items.push(c.from
+    ? `<span class="v-warn">⚠ Vehículo ${esc(ed.plate)}: ${c.label} cambia de “${esc(c.from)}” a “${esc(c.to) || '(vacío)'}”.</span>`
+    : `Vehículo ${esc(ed.plate)}: se agrega ${c.label.toLowerCase()} “${esc(c.to)}”.`));
+  catalogChanges(ed).forEach(c => items.push(c.kind === 'nuevo'
+    ? `Catálogo: se agrega <b>${esc(c.name)}</b> a ${money(c.to)}.`
+    : `Catálogo: precio de venta de <b>${esc(c.name)}</b> ${money(c.from)} → ${money(c.to)}.`));
+  return `<ul class="effects">${items.map(i => `<li>${i}</li>`).join('')}</ul><p class="m-muted">El precio de compra y el margen nunca salen en el PDF.</p>`;
+}
+const reviewHTML = ed => `<div class="rv"><div>${docHTML(edDoc(ed))}</div><aside class="panel rv-side"><h2>Al emitir</h2>${effectsHTML(ed)}</aside></div>`;
+const lineInput = (i, f, l, extra = '') => `<input data-k="ln-${i}-${f}" data-lf="${f}" data-i="${i}" value="${esc(l[f])}" ${extra}>`;
+
+/* ---------- salidas que se recalculan mientras se escribe ---------- */
+const OUT = {
+  sub: i => { const l = S.ed.lines[+i]; return (Number(l.qty) && Number(l.price)) ? money(l.qty * l.price) : '—'; },
+  info: i => {
+    const l = S.ed.lines[+i]; if (!l.name.trim()) return '';
+    const p = findPart(l.name), price = Number(l.price), bits = [];
+    if (p) {
+      if (p.purchase && price > 0) { const m = (price - p.purchase) / p.purchase; bits.push(`<span class="${m < 0 ? 'm-loss' : ''}">${m < 0 ? 'Pérdida' : 'Margen'} ${pct(m)} (compra ${money(p.purchase)})</span>`); }
+      else if (!p.purchase) bits.push('<span>Sin precio de compra</span>');
+      if (price > 0 && price !== p.sale) bits.push(`<span class="m-warn">Catálogo ${money(p.sale)} → se actualizará a ${money(price)}</span>`);
+      else bits.push(`<span>Precio de catálogo</span>`);
+    } else bits.push('<span class="m-new">No está en el catálogo: se agregará al emitir</span>');
+    if (l.oldPrice != null) bits.push(`<span class="m-warn">En el original: ${money(l.oldPrice)}</span>`);
+    return bits.join(' · ');
+  },
+  parts: () => money(edParts(S.ed)),
+  labor: () => money(Number(S.ed.labor) || 0),
+  total: () => money(edTotal(S.ed)),
+  changes: () => { const n = catalogChanges(S.ed).length, v = vehicleChanges(S.ed).filter(c => c.from).length;
+    return [n ? `${n} cambio${n > 1 ? 's' : ''} en el catálogo` : '', v ? `<span class="v-warn">⚠ ${v} dato${v > 1 ? 's' : ''} del vehículo cambiado${v > 1 ? 's' : ''}</span>` : ''].filter(Boolean).join('<br>'); },
+  errors: () => { if (!S.ed.showErrors) return ''; const e = edErrors(S.ed); return e.length ? `<div role="alert" class="errs">Revisá lo siguiente:<ul>${e.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''; },
+  vstatus: () => { const ed = S.ed;
+    if (ed.orig) return `<b>Vehículo registrado.</b> Los datos se pueden corregir; se avisa si cambiás uno.`;
+    if (ed.isNew) return `<b>Vehículo nuevo:</b> se registra al emitir el presupuesto.`;
+    return 'Escribí la patente: si ya está registrada se completan los datos.'; },
+  vwarn: f => { const ed = S.ed; if (!ed.orig) return '';
+    const o = ed.orig[f] || '', n = ed.veh[f] || '', show = x => f === 'type' ? TYPE_LABEL[x] : x;
+    if (o && n !== o) return `<span class="v-warn">⚠ Cambiaste un dato registrado (antes: ${esc(show(o))})</span>`;
+    if (!o && n) return '<span class="m-muted">Se agregará al vehículo</span>';
+    return ''; },
+  vbanner: () => { const c = vehicleChanges(S.ed).filter(x => x.from);
+    return c.length ? `<div class="v-banner">⚠ Cambiaste ${c.length === 1 ? 'un dato registrado' : c.length + ' datos registrados'} del vehículo ${esc(S.ed.plate)} (${c.map(x => x.label.toLowerCase()).join(', ')}). Al emitir, la ficha del vehículo queda con los datos nuevos.</div>` : ''; },
+};
+function refresh() {
+  if (!S.ed) return;
+  document.querySelectorAll('[data-out]').forEach(el => { const [k, a] = el.dataset.out.split(':'); el.innerHTML = OUT[k](a); });
+  document.querySelectorAll('[data-veh]').forEach(el => { const f = el.dataset.veh; if (f === 'plate' || !S.ed.orig) return;
+    el.classList.toggle('changed', !!(S.ed.orig[f] || '') && (S.ed.veh[f] || '') !== S.ed.orig[f]); });
+}
+
+/* =====================================================================
+   VARIANTE A — Lista + planilla (página aparte para el formulario)
+   ===================================================================== */
+function aHome(head = true) {
+  const rows = listBudgets(S.v);
+  return `${head ? '<div class="dashboard-heading"><div><p class="eyebrow">Sección</p><h1 class="page-title">Presupuestos</h1></div><button data-act="new">+ Nuevo presupuesto</button></div>' : ''}
+  <div class="panel a-filters">
+    <label>Buscar <input data-k="q" data-filter="q" value="${esc(S.v.q)}" placeholder="Patente, cliente, número o trabajo"></label>
+    <label>Estado <select data-k="st" data-filter="st"><option value="">Todos</option>${Object.entries(STATUS_LABEL).map(([k, l]) => `<option value="${k}" ${S.v.st === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="chk"><input type="checkbox" data-filter-chk="hist" ${S.v.hist ? 'checked' : ''}> Ver versiones históricas</label>
+  </div>
+  <div class="panel"><table class="tbl"><colgroup><col style="width:130px"><col style="width:100px"><col style="width:150px"><col><col style="width:120px"><col style="width:150px"><col style="width:330px"></colgroup>
+  <thead><tr><th>Número</th><th>Fecha</th><th>Vehículo</th><th>Cliente · trabajo</th><th class="num">Total</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+  ${rows.map(b => { const v = vehOf(b.plate); return `<tr><td><a href="#" data-act="open" data-id="${b.id}"><b>${b.number}</b></a>${b.version > 1 ? ` <span class="m-muted">v${b.version}</span>` : ''}${!isCurrent(b) ? '<br><span class="version-badge historical-badge">Histórica</span>' : ''}</td>
+    <td>${b.date}</td><td>${b.plate}<br><small class="m-muted">${esc(v.make)} ${esc(v.model)}</small></td><td>${esc(v.name)}<br><small class="m-muted">${esc(b.desc)}</small></td>
+    <td class="num">${money(budgetTotal(b))}</td><td>${badge(b.status)}</td><td>${actionsHTML(b)}</td></tr>`; }).join('') || '<tr><td colspan="7">No hay presupuestos con esos filtros.</td></tr>'}
+  </tbody></table></div>`;
+}
+function aEdit() {
+  const ed = S.ed;
+  return `<p class="eyebrow"><a href="#" data-act="cancel">← Presupuestos</a></p><h1 class="page-title">${edTitle(ed)}</h1>${modeNote(ed)}
+  <div class="a-edit"><div>
+    <section class="panel"><h2>Vehículo y cliente</h2>${vehFields(ed)}</section>
+    <section class="panel"><h2>Trabajo</h2><label class="full">Descripción del trabajo <textarea data-k="desc" data-ef="desc">${esc(ed.desc)}</textarea></label></section>
+    <section class="panel"><h2>Repuestos</h2>
+      <table class="tbl"><colgroup><col style="width:32%"><col style="width:80px"><col style="width:130px"><col style="width:120px"><col><col style="width:50px"></colgroup>
+      <thead><tr><th>Repuesto</th><th>Cant.</th><th>Precio unit.</th><th class="num">Subtotal</th><th>Observación</th><th></th></tr></thead><tbody>
+      ${ed.lines.map((l, i) => `<tr class="ln"><td>${lineInput(i, 'name', l, 'list="dl-parts" placeholder="Buscar en el catálogo…" autocomplete="off"')}</td>
+        <td>${lineInput(i, 'qty', l, 'type="number" min="1"')}</td><td>${lineInput(i, 'price', l, 'type="number" min="0" step="any"')}</td>
+        <td class="num" data-out="sub:${i}"></td><td>${lineInput(i, 'obs', l, 'placeholder="Opcional"')}</td>
+        <td><button class="btn-sm btn-ghost" data-act="delLine" data-arg="${i}" aria-label="Quitar renglón ${i + 1}">✕</button></td></tr>
+        <tr class="ln-info"><td colspan="6" class="line-info" data-out="info:${i}"></td></tr>`).join('')}
+      </tbody></table>
+      <p><button class="btn-sm btn-ghost" data-act="addLine">+ Agregar repuesto</button></p></section>
+    <section class="panel"><h2>Mano de obra</h2><div class="veh-grid">
+      <label>Importe <input data-k="labor" data-ef="labor" type="number" min="0" step="any" value="${esc(ed.labor)}"></label>
+      <label style="grid-column: span 3">Observación <span class="opt">(opcional)</span><input data-k="laborObs" data-ef="laborObs" value="${esc(ed.laborObs)}"></label></div></section>
+  </div>
+  <aside class="panel a-side"><h2>Resumen</h2><div class="sum"><p>Repuestos <span data-out="parts"></span></p><p>Mano de obra <span data-out="labor"></span></p><p class="big">Total <span data-out="total"></span></p></div>
+    <p class="line-info" data-out="changes"></p><div data-out="errors"></div>
+    <button data-act="review">Revisar →</button><button class="btn-ghost" data-act="cancel">Cancelar</button></aside></div>`;
+}
+function aReview() {
+  return `<p class="eyebrow"><a href="#" data-act="back">← Volver a editar</a></p><h1 class="page-title">Revisar antes de emitir</h1>
+  ${reviewHTML(S.ed)}<div class="form-actions"><button class="btn-ghost" data-act="back">← Volver a editar</button><button data-act="emit">Emitir presupuesto</button></div>`;
+}
+
+/* =====================================================================
+   VARIANTE B — Tablero por estado + formulario en panel lateral
+   ===================================================================== */
+function bHome(head = true) {
+  const cols = [['pendiente', 'Pendientes', 'pendiente'], ['aprobado', 'Aprobados · para cerrar', 'aprobado'], ['rechazado', 'Rechazados', ''], ['trabajo terminado', 'Terminados', 'terminado']];
+  const nq = norm(S.v.q);
+  return `${head ? `<div class="dashboard-heading"><div><p class="eyebrow">Sección</p><h1 class="page-title">Presupuestos</h1></div>
+    <div class="acts"><label style="min-width:260px">Buscar <input data-k="q" data-filter="q" value="${esc(S.v.q)}" placeholder="Patente o cliente"></label><button data-act="new" style="align-self:end">+ Nuevo presupuesto</button></div></div>`
+    : `<div class="panel" style="margin-top:0"><label style="display:flex;max-width:420px">Buscar <input data-k="q" data-filter="q" value="${esc(S.v.q)}" placeholder="Patente o cliente"></label></div>`}
+  <div class="b-board">${cols.map(([st, title, cls]) => { const items = listBudgets({ q: nq, st });
+    return `<section class="b-col ${cls}"><h2>${title} <span class="m-muted">(${items.length})</span></h2>
+    ${items.map(b => { const v = vehOf(b.plate); return `<article class="b-card"><p class="row-between"><a href="#" data-act="open" data-id="${b.id}"><b>${b.number}${b.version > 1 ? ` · v${b.version}` : ''}</b></a><span class="m-muted">${b.date}</span></p>
+      <p><b>${b.plate}</b> · ${esc(v.make)} ${esc(v.model)}</p><p class="m-muted">${esc(v.name)}</p><p>${esc(b.desc)}</p><p><b>${money(budgetTotal(b))}</b></p>${actionsHTML(b)}</article>`; }).join('') || '<p class="m-muted">Nada por acá.</p>'}</section>`; }).join('')}</div>`;
+}
+function bDrawer() {
+  const ed = S.ed;
+  if (S.v.screen === 'review') return `<div class="b-scrim" data-act="cancel"></div><aside class="b-drawer" role="dialog" aria-label="Revisar">
+    <div class="row-between"><h2 style="margin:0">Revisar ${edTitle(ed).toLowerCase()}</h2><button class="btn-sm btn-ghost" data-act="cancel">✕</button></div>${reviewHTML(ed)}</aside>
+    <div class="b-foot"><button class="btn-ghost" style="color:#fff" data-act="back">← Editar</button><span>Total <strong>${money(edTotal(ed))}</strong></span><button data-act="emit">Emitir</button></div>`;
+  return `<div class="b-scrim" data-act="cancel"></div><aside class="b-drawer" role="dialog" aria-label="${edTitle(ed)}">
+    <div class="row-between"><h2 style="margin:0">${edTitle(ed)}</h2><button class="btn-sm btn-ghost" data-act="cancel" aria-label="Cerrar">✕</button></div>${modeNote(ed)}
+    <h2>Vehículo y cliente</h2>${vehFields(ed)}
+    <h2>Trabajo</h2><textarea data-k="desc" data-ef="desc" aria-label="Descripción del trabajo">${esc(ed.desc)}</textarea>
+    <h2>Repuestos</h2>${ed.lines.map((l, i) => `<div class="b-line">
+      <label>Repuesto ${lineInput(i, 'name', l, 'list="dl-parts" placeholder="Buscar en el catálogo…" autocomplete="off"')}</label>
+      <label>Cant. ${lineInput(i, 'qty', l, 'type="number" min="1"')}</label><label>Precio unit. ${lineInput(i, 'price', l, 'type="number" min="0" step="any"')}</label>
+      <button class="btn-sm btn-ghost" style="align-self:end" data-act="delLine" data-arg="${i}" aria-label="Quitar">✕</button>
+      <label class="wide">Observación <span class="opt">(opcional)</span>${lineInput(i, 'obs', l)}</label>
+      <p class="wide line-info row-between" style="margin:0"><span data-out="info:${i}"></span><b data-out="sub:${i}"></b></p></div>`).join('')}
+    <button class="btn-sm btn-ghost" data-act="addLine">+ Agregar repuesto</button>
+    <h2>Mano de obra</h2><div class="veh-grid"><label>Importe <input data-k="labor" data-ef="labor" type="number" min="0" step="any" value="${esc(ed.labor)}"></label>
+      <label>Observación <span class="opt">(opcional)</span><input data-k="laborObs" data-ef="laborObs" value="${esc(ed.laborObs)}"></label></div>
+    <div style="margin-top:1rem" data-out="errors"></div><p class="line-info" data-out="changes"></p></aside>
+    <div class="b-foot"><button class="btn-ghost" style="color:#fff" data-act="cancel">Cancelar</button><span>Total <strong data-out="total"></strong></span><button data-act="review">Revisar →</button></div>`;
+}
+
+/* =====================================================================
+   VARIANTE C — Lista a la izquierda + documento a la derecha (se edita sobre la hoja)
+   ===================================================================== */
+function cList() {
+  const items = listBudgets({ q: S.v.cq, st: S.v.cst, hist: S.v.chist });
+  return `<aside class="c-list">${S.variant === 'E' ? '' : '<button data-act="new" style="width:100%;margin-bottom:.6rem">+ Nuevo presupuesto</button>'}
+    <label style="display:flex;margin-bottom:.5rem">Buscar <input data-k="cq" data-filter="cq" value="${esc(S.v.cq)}" placeholder="Patente, cliente, número"></label>
+    <div class="c-chips">${[['', 'Todos'], ...Object.entries(STATUS_LABEL)].map(([k, l]) => `<button class="chip ${S.v.cst === k ? 'on' : ''}" data-act="cst" data-arg="${k}">${l} <span>${k ? listBudgets({ st: k }).length : listBudgets().length}</span></button>`).join('')}</div>
+    <label class="chk"><input type="checkbox" data-filter-chk="chist" ${S.v.chist ? 'checked' : ''}> Ver versiones históricas</label>
+    ${S.ed ? `<button class="c-item" aria-current="true"><b>${edTitle(S.ed)}</b><small>Sin emitir</small></button>` : ''}
+    ${items.map(b => { const v = vehOf(b.plate); return `<button class="c-item" data-act="select" data-id="${b.id}" aria-current="${!S.ed && S.v.sel === b.id}">
+      <span class="row-between"><b>${b.number}${b.version > 1 ? ` · v${b.version}` : ''}</b>${badge(b.status)}</span><small>${b.plate} · ${esc(v.name)} · ${money(budgetTotal(b))}${!isCurrent(b) ? ' · histórica' : ''}</small></button>`; }).join('')}</aside>`;
+}
+function cEditDoc() {
+  const ed = S.ed;
+  return `<div class="doc"><div class="doc-head"><div><div class="doc-brand">FT MOTORS</div><small>Presupuesto ${nextNumber()} (sin emitir)</small></div><div>${TODAY}</div></div>
+    <div style="margin-top:1rem">${vehFields(ed)}</div>
+    <label class="full" style="margin-top:.8rem">Trabajo <textarea data-k="desc" data-ef="desc">${esc(ed.desc)}</textarea></label>
+    <table class="tbl" style="margin-top:.8rem"><colgroup><col><col style="width:70px"><col style="width:120px"><col style="width:110px"><col style="width:40px"></colgroup>
+    <thead><tr><th>Repuesto</th><th>Cant.</th><th>Precio unit.</th><th class="num">Subtotal</th><th></th></tr></thead><tbody>
+    ${ed.lines.map((l, i) => `<tr class="ln"><td>${lineInput(i, 'name', l, 'list="dl-parts" placeholder="Repuesto…" autocomplete="off"')}${lineInput(i, 'obs', l, 'placeholder="Observación (opcional)" style="margin-top:.25rem;font-size:.85rem"')}</td>
+      <td>${lineInput(i, 'qty', l, 'type="number" min="1"')}</td><td>${lineInput(i, 'price', l, 'type="number" min="0" step="any"')}</td><td class="num" data-out="sub:${i}"></td>
+      <td><button class="btn-sm btn-ghost" data-act="delLine" data-arg="${i}" aria-label="Quitar">✕</button></td></tr>
+      <tr class="ln-info"><td colspan="5" class="doc-internal" data-out="info:${i}"></td></tr>`).join('')}
+    </tbody></table><p><button class="btn-sm btn-ghost" data-act="addLine">+ Renglón</button></p>
+    <div class="doc-tot"><p>Repuestos <span data-out="parts"></span></p>
+      <p><span style="display:flex;gap:.5rem;align-items:center">Mano de obra <input data-k="labor" data-ef="labor" type="number" min="0" step="any" value="${esc(ed.labor)}" style="width:130px">
+      <input data-k="laborObs" data-ef="laborObs" value="${esc(ed.laborObs)}" placeholder="Observación (opcional)" style="width:260px"></span><span data-out="labor"></span></p>
+      <p class="doc-grand">Total <span data-out="total"></span></p></div><div class="doc-sign">Firma del titular</div></div>`;
+}
+function cRight() {
+  const ed = S.ed;
+  if (ed && S.v.screen === 'review') return `<div class="c-toolbar"><h2 style="margin:0">Revisar antes de emitir</h2><div class="acts"><button class="btn-ghost" data-act="back">← Seguir editando</button><button data-act="emit">Emitir</button></div></div>
+    <div class="panel"><h3 style="margin-top:0">Al emitir</h3>${effectsHTML(ed)}</div>${docHTML(edDoc(ed))}`;
+  if (ed) return `<div class="c-toolbar"><h2 style="margin:0">${edTitle(ed)}</h2><div class="acts"><button class="btn-ghost" data-act="cancel">Cancelar</button><button data-act="review">Revisar →</button></div></div>
+    ${modeNote(ed)}<div data-out="errors"></div>${cEditDoc()}`;
+  const b = byId(S.v.sel) || listBudgets()[0]; if (!b) return '<p>No hay presupuestos.</p>';
+  S.v.sel = b.id;
+  const next = S.budgets.find(x => x.prevId === b.id), prev = b.prevId ? byId(b.prevId) : null;
+  return `<div class="c-toolbar"><div><h2 style="margin:0">${b.number} ${badge(b.status)} ${isCurrent(b) ? '<span class="version-badge current-badge">VIGENTE</span>' : '<span class="version-badge historical-badge">Histórica</span>'}</h2></div>${actionsHTML(b)}</div>
+    ${docHTML(budgetDoc(b))}<p class="c-chain">${prev ? `Corrige a <a href="#" data-act="select" data-id="${prev.id}">${prev.number}</a>. ` : ''}${next ? `Corregido por <a href="#" data-act="select" data-id="${next.id}">${next.number}</a>.` : ''}${b.finalAmount ? ` Importe final cobrado: <b>${money(b.finalAmount)}</b>.` : ''}</p>`;
+}
+
+/* =====================================================================
+   VARIANTE D — Empezar por la patente + formulario en 3 pasos
+   ===================================================================== */
+function dHome() {
+  const p = normPlate(S.v.pq), v = vehOf(p);
+  const row = b => { const vv = vehOf(b.plate); return `<div class="simple-row"><span><b>${b.number}</b> · ${b.plate} · ${esc(vv.name)}<br><small class="m-muted">${esc(b.desc)} · ${money(budgetTotal(b))} · ${b.date}</small></span>${actionsHTML(b)}</div>`; };
+  let body;
+  if (v) {
+    const hist = S.budgets.filter(b => b.plate === p).reverse();
+    body = `<section class="panel"><div class="d-vcard"><div><h2 style="margin:0">${p} · ${esc(v.make)} ${esc(v.model)}</h2><p style="margin:.2rem 0">${esc(v.name)} · ${esc(v.phone)} · ${TYPE_LABEL[v.type]}</p></div>
+      <button data-act="new" data-arg="${p}">+ Nuevo presupuesto para ${p}</button></div></section>
+      <section class="panel"><h2>Historial de ${p}</h2>${hist.map(b => `<div class="simple-row"><span><b>${b.number}</b>${b.version > 1 ? ` · v${b.version}` : ''} ${badge(b.status)}${!isCurrent(b) ? ' <span class="version-badge historical-badge">Histórica</span>' : ''}<br><small class="m-muted">${esc(b.desc)} · ${money(budgetTotal(b))} · ${b.date}</small></span>${actionsHTML(b)}</div>`).join('') || '<p>Sin presupuestos todavía.</p>'}</section>`;
+  } else if (p.length >= 6) {
+    body = `<section class="panel"><div class="d-vcard"><p style="margin:0"><b>${p}</b> no está registrado.</p><button data-act="new" data-arg="${p}">Registrar y presupuestar</button></div></section>`;
+  } else {
+    body = `<div class="d-two"><section class="panel"><h2>Esperando respuesta</h2>${listBudgets({ st: 'pendiente' }).map(row).join('') || '<p>Ninguno.</p>'}</section>
+      <section class="panel"><h2>Aprobados para cerrar</h2>${listBudgets({ st: 'aprobado' }).map(row).join('') || '<p>Ninguno.</p>'}</section></div>
+      <p class="m-muted">Para duplicar un presupuesto de otro vehículo: buscá la patente de origen y tocá «Duplicar»; después cambiás la patente.</p>`;
+  }
+  return `<section class="panel d-hero"><p class="eyebrow">Presupuestos</p><h1 class="page-title">¿Qué vehículo?</h1>
+    <label class="d-plate"><span class="visually-hidden">Patente</span><input data-k="pq" data-filter="pq" list="dl-plates" value="${esc(S.v.pq)}" placeholder="AB123CD" autocomplete="off"></label>
+    <p class="m-muted">Escribí la patente para ver su historial o empezar un presupuesto.</p></section>${body}`;
+}
+function dWizard() {
+  const ed = S.ed, step = S.v.screen === 'review' ? 3 : S.v.step;
+  const steps = ['Vehículo y cliente', 'Trabajo y repuestos', 'Revisar y emitir'];
+  let body;
+  if (step === 1) body = `<section class="panel">${vehFields(ed)}</section><div class="form-actions"><button class="btn-ghost" data-act="cancel">Cancelar</button><button data-act="step" data-arg="2">Siguiente →</button></div>`;
+  else if (step === 2) body = `<section class="panel"><label class="full">Descripción del trabajo <textarea data-k="desc" data-ef="desc">${esc(ed.desc)}</textarea></label></section>
+    <section class="panel"><h2>Repuestos</h2><table class="tbl"><colgroup><col style="width:34%"><col style="width:80px"><col style="width:130px"><col style="width:120px"><col><col style="width:50px"></colgroup>
+      <thead><tr><th>Repuesto</th><th>Cant.</th><th>Precio unit.</th><th class="num">Subtotal</th><th>Observación</th><th></th></tr></thead><tbody>
+      ${ed.lines.map((l, i) => `<tr class="ln"><td>${lineInput(i, 'name', l, 'list="dl-parts" placeholder="Buscar en el catálogo…" autocomplete="off"')}</td><td>${lineInput(i, 'qty', l, 'type="number" min="1"')}</td>
+        <td>${lineInput(i, 'price', l, 'type="number" min="0" step="any"')}</td><td class="num" data-out="sub:${i}"></td><td>${lineInput(i, 'obs', l, 'placeholder="Opcional"')}</td>
+        <td><button class="btn-sm btn-ghost" data-act="delLine" data-arg="${i}" aria-label="Quitar">✕</button></td></tr><tr class="ln-info"><td colspan="6" class="line-info" data-out="info:${i}"></td></tr>`).join('')}
+      </tbody></table><p><button class="btn-sm btn-ghost" data-act="addLine">+ Agregar repuesto</button></p></section>
+    <section class="panel"><h2>Mano de obra</h2><div class="veh-grid"><label>Importe <input data-k="labor" data-ef="labor" type="number" min="0" step="any" value="${esc(ed.labor)}"></label>
+      <label style="grid-column: span 3">Observación <span class="opt">(opcional)</span><input data-k="laborObs" data-ef="laborObs" value="${esc(ed.laborObs)}"></label></div></section>
+    <div data-out="errors"></div>
+    <div class="d-totalbar"><button class="btn-ghost" style="color:#fff" data-act="step" data-arg="1">← Vehículo</button><span>Total <strong data-out="total"></strong></span><button data-act="review">Revisar →</button></div>`;
+  else body = `${reviewHTML(ed)}<div class="form-actions"><button class="btn-ghost" data-act="back">← Volver a repuestos</button><button data-act="emit">Emitir presupuesto</button></div>`;
+  return `<p class="eyebrow"><a href="#" data-act="cancel">← Presupuestos</a></p><h1 class="page-title">${edTitle(ed)}</h1>${modeNote(ed)}
+    <div class="d-steps">${steps.map((s, i) => `<button class="d-step" data-act="${i === 2 ? 'review' : 'step'}" data-arg="${i + 1}" ${step === i + 1 ? 'aria-current="step"' : ''}><small>Paso ${i + 1}</small><br>${s}</button>`).join('')}</div>${body}`;
+}
+
+/* =====================================================================
+   VARIANTE E — Combinada: Documento (C, por defecto) · Tablero (B) · Lista (A), a pantalla completa.
+   Crear, corregir y duplicar siempre se hace en el documento editable de C.
+   ===================================================================== */
+function eHome() {
+  const views = [['doc', 'Documento'], ['tablero', 'Tablero'], ['lista', 'Lista']];
+  const tabs = `<div class="e-tabs" role="tablist" aria-label="Forma de ver">${views.map(([k, l]) => `<button role="tab" aria-selected="${S.v.view === k}" class="e-tab" data-act="view" data-arg="${k}">${l}</button>`).join('')}</div>`;
+  const head = `<div class="e-head"><h1 class="page-title" style="margin:0">Presupuestos</h1><span class="m-muted">Ver como:</span>${tabs}<button data-act="new">+ Nuevo presupuesto</button></div>`;
+  if (S.ed || S.v.view === 'doc') return head + `<div class="c-wrap">${cList()}<div>${cRight()}</div></div>`;
+  if (S.v.view === 'tablero') return head + bHome(false);
+  return head + aHome(false);
+}
+
+/* ---------- registro de variantes ---------- */
+const V = {
+  E: { name: 'Combinada: Documento · Tablero · Lista', render: () => eHome() },
+  A: { name: 'Lista + planilla', render: () => S.ed ? (S.v.screen === 'review' ? aReview() : aEdit()) : aHome() },
+  B: { name: 'Tablero por estado + panel lateral', render: () => bHome() + (S.ed ? bDrawer() : '') },
+  C: { name: 'Lista + documento editable', render: () => `<h1 class="page-title">Presupuestos</h1><div class="c-wrap">${cList()}<div>${cRight()}</div></div>` },
+  D: { name: 'Empezar por la patente + 3 pasos', render: () => S.ed ? dWizard() : dHome() },
+};
+
+/* ---------- acciones ---------- */
+const startEditor = ed => { S.ed = ed; S.v.screen = 'edit'; S.v.step = 1; S.v.view = 'doc'; window.scrollTo(0, 0); };
+const ACT = {
+  view: (id, arg) => { S.v.view = arg; },
+  cst: (id, arg) => { S.v.cst = arg; },
+  open: id => { S.v.sel = id; S.v.view = 'doc'; if (S.variant === 'A' || S.variant === 'B') S.variant = 'C'; },
+  approve: id => { byId(id).status = 'aprobado'; S.flash = `${byId(id).number} marcado como aprobado.`; },
+  reject: id => { byId(id).status = 'rechazado'; S.flash = `${byId(id).number} marcado como rechazado.`; },
+  reopen: id => { const b = byId(id); if (confirm(`¿Volver ${b.number} a pendiente? Hoy figura como ${STATUS_LABEL[b.status].toLowerCase()}.`)) { b.status = 'pendiente'; S.flash = `${b.number} volvió a pendiente.`; } },
+  close: id => { const b = byId(id); const a = prompt(`Importe final cobrado de ${b.number}.\n(Prototipo: en la web real también se cargan los repuestos utilizados, como hoy.)`, budgetTotal(b));
+    if (a !== null && Number(a) >= 0) { b.status = 'trabajo terminado'; b.finalAmount = Number(a); S.flash = `${b.number}: trabajo terminado.`; } },
+  correct: id => startEditor(newEditor('corregir', byId(id))),
+  duplicate: id => startEditor(newEditor('duplicar', byId(id))),
+  pdf: id => alert(`Prototipo: acá se descarga el PDF de ${byId(id).number}.`),
+  new: (id, arg) => startEditor(newEditor('nuevo', null, arg)),
+  select: id => { S.v.sel = id; },
+  addLine: () => { S.ed.lines.push(blankLine()); S.focusAfter = `ln-${S.ed.lines.length - 1}-name`; },
+  delLine: (id, arg) => { S.ed.lines.splice(Number(arg), 1); },
+  step: (id, arg) => { S.v.screen = 'edit'; S.v.step = Number(arg); },
+  review: () => { S.ed.showErrors = true; if (!edErrors(S.ed).length) { S.v.screen = 'review'; window.scrollTo(0, 0); } else if (S.variant === 'D') S.v.step = 2; },
+  back: () => { S.v.screen = 'edit'; S.v.step = 2; },
+  emit: () => emit(),
+  cancel: () => { if (confirm('¿Descartar lo cargado? No se guarda nada.')) { S.ed = null; S.v.screen = 'home'; } },
+};
+
+/* ---------- render con conservación del foco ---------- */
+const app = document.getElementById('app');
+function render() {
+  const a = document.activeElement, k = a && a.dataset ? a.dataset.k : null; let s0 = null, s1 = null;
+  try { s0 = a.selectionStart; s1 = a.selectionEnd; } catch (e) {}
+  document.getElementById('dl-parts').innerHTML = S.catalog.map(p => `<option value="${esc(p.name)}">${money(p.sale)}</option>`).join('');
+  document.getElementById('dl-plates').innerHTML = S.vehicles.map(v => `<option value="${v.plate}">${esc(v.make)} ${esc(v.model)} · ${esc(v.name)}</option>`).join('');
+  app.innerHTML = (S.flash ? `<div class="flash" role="status">${esc(S.flash)}</div>` : '') + V[S.variant].render();
+  document.body.classList.toggle('drawer-open', S.variant === 'B' && !!S.ed);
+  document.body.classList.toggle('full', S.variant === 'C' || S.variant === 'E');
+  refresh();
+  const want = S.focusAfter || k; S.focusAfter = null;
+  if (want) { const n = app.querySelector(`[data-k="${want}"]`); if (n) { n.focus(); if (s0 != null && want === k) try { n.setSelectionRange(s0, s1); } catch (e) {} } }
+  const sw = document.getElementById('sw');
+  sw.innerHTML = `<button data-sw="-1" aria-label="Variante anterior">←</button><span>${S.variant} · ${V[S.variant].name}</span><button data-sw="1" aria-label="Variante siguiente">→</button>`;
+}
+function switchVariant(d) {
+  const keys = Object.keys(V), i = keys.indexOf(S.variant);
+  S.variant = keys[(i + d + keys.length) % keys.length];
+  try { history.replaceState(null, '', '#variante=' + S.variant); } catch (e) { location.hash = 'variante=' + S.variant; }
+  render();
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click', e => {
+  const sw = e.target.closest('[data-sw]'); if (sw) { switchVariant(Number(sw.dataset.sw)); return; }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  e.preventDefault();
+  S.flash = '';
+  ACT[el.dataset.act](Number(el.dataset.id), el.dataset.arg, el);
+  render();
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.veh) {
+    if (t.dataset.veh === 'plate') { const before = S.ed.orig ? 'r' : S.ed.isNew ? 'n' : 'e'; setPlate(S.ed, t.value);
+      const after = S.ed.orig ? 'r' : S.ed.isNew ? 'n' : 'e'; if (before !== after || S.ed.orig) render(); else refresh(); return; }
+    S.ed.veh[t.dataset.veh] = t.value; refresh(); return;
+  }
+  if (t.dataset.lf) {
+    const i = Number(t.dataset.i), f = t.dataset.lf, l = S.ed.lines[i]; l[f] = t.value;
+    if (f === 'price') l.auto = false;
+    if (f === 'name') { const p = findPart(t.value);
+      if (p && (l.price === '' || l.auto)) { l.price = String(p.sale); l.auto = true; const pi = app.querySelector(`[data-lf="price"][data-i="${i}"]`); if (pi) pi.value = l.price; } }
+    refresh(); return;
+  }
+  if (t.dataset.ef) { S.ed[t.dataset.ef] = t.value; refresh(); return; }
+  if (t.dataset.filter) { S.v[t.dataset.filter] = t.value; render(); return; }
+  if (t.dataset.filterChk) { S.v[t.dataset.filterChk] = t.checked; render(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const t = e.target; if (t.closest('input, textarea, select, [contenteditable]')) return;
+  switchVariant(e.key === 'ArrowLeft' ? -1 : 1);
+});
+
+const m = location.hash.match(/variante=([A-E])/); S.variant = m ? m[1] : 'E';
+S.v.sel = 4;
+render();
+</script>
+</body>
+</html>

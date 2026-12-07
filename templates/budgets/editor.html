@@ -6,12 +6,9 @@
     <header class="budget-document-heading">
       <div>
         <h2 id="budget-document-heading" tabindex="-1">{{ form.title }}</h2>
-        {% if form.correcting and not editor.blocked %}
-          <p>Al emitir se crea la versión {{ form.version }} con número y PDF propios. {{ form.source.number }} queda como versión histórica. La patente no se cambia en una corrección.</p>
-        {% elif form.mode == "duplicate" %}
+        {% if form.mode == "duplicate" %}
           <p>El duplicado es un presupuesto independiente. Los repuestos del catálogo se precargan con su precio de venta actual. Puedes cambiar la patente para usarlo en otro vehículo.</p>
         {% endif %}
-        {% if not editor.blocked %}<p>Sin emitir. Se emitirá como {{ editor.number }} si antes no se emite otro. Nada se guarda hasta emitirlo.</p>{% endif %}
       </div>
     </header>
     {% with summary=form.error_summary %}
@@ -31,63 +28,50 @@
       <input type="hidden" name="released_previous_plate_id" value="{{ form.released_previous_plate_id }}">
       <input type="hidden" name="seen_previous_plate_id" value="{{ form.pending_plate.previous_id|default:'' }}">
 
-      <fieldset class="editor-section">
-        <legend>Vehículo y cliente</legend>
-        <div class="editor-plate">
-          <label for="editor-plate">Patente</label>
-          <div class="editor-plate-row">
-            <input id="editor-plate" name="plate" value="{{ form.values.plate }}" {% if form.correcting %}readonly{% else %}list="editor-plates"{% endif %} autocomplete="off" maxlength="20" aria-required="true"
-                   aria-describedby="editor-vehicle-status{% if form.errors.plate %} editor-plate-error{% endif %}" {% if form.errors.plate %}aria-invalid="true"{% endif %} data-plate>
+      {% with inputs=form.vehicle_inputs %}
+      <div class="editor-parties">
+        <fieldset class="editor-section">
+          <legend>Vehículo</legend>
+          <div class="editor-plate">
+            <label for="editor-plate">Patente</label>
+            <div class="editor-plate-row">
+              <input id="editor-plate" name="plate" value="{{ form.values.plate }}" {% if form.correcting %}readonly{% else %}list="editor-plates"{% endif %} autocomplete="off" maxlength="20" aria-required="true"
+                     aria-describedby="editor-vehicle-status{% if form.errors.plate %} editor-plate-error{% endif %}" {% if form.errors.plate %}aria-invalid="true"{% endif %} data-plate>
+              {% if not form.correcting %}
+                <button class="budget-control" type="submit" name="accion" value="cargar" data-plate-load>Buscar patente</button>
+                <button class="budget-control" type="button" data-change-vehicle hidden>Elegir otro vehículo</button>
+              {% endif %}
+              <a class="editor-plate-help" data-registered-only {% if form.vehicle %}href="{% url 'vehicle_edit' form.vehicle.pk %}"{% else %}hidden{% endif %}>¿Patente mal cargada? Editar vehículo</a>
+            </div>
+            {% if form.errors.plate %}<p class="field-error" id="editor-plate-error">{{ form.errors.plate }}</p>{% endif %}
+            <p class="editor-vehicle-status" id="editor-vehicle-status" data-vehicle-status aria-live="polite">{% if form.vehicle %}{% elif form.pending_plate %}La búsqueda encontró una patente anterior.{% elif form.values.plate %}<strong>Vehículo nuevo:</strong> se registra al emitir el presupuesto.{% else %}Escribe la patente: si ya está registrada se completan sus datos.{% endif %}</p>
             {% if not form.correcting %}
-              <button class="budget-control" type="submit" name="accion" value="cargar" data-plate-load>Buscar patente</button>
-              <button class="budget-control" type="button" data-change-vehicle hidden>Elegir otro vehículo</button>
+              <div data-previous-plate {% if not form.pending_plate %}hidden{% endif %}>
+                <p class="editor-notice" data-previous-question aria-live="polite">{{ form.pending_plate.question }}</p>
+                <button class="budget-control" type="submit" name="accion" value="patente_actual">Es ese vehículo</button>
+                <button class="budget-control" type="submit" name="accion" value="otro_auto">Es otro auto</button>
+              </div>
             {% endif %}
           </div>
-          {% if form.errors.plate %}<p class="field-error" id="editor-plate-error">{{ form.errors.plate }}</p>{% endif %}
-          <p class="editor-vehicle-status" id="editor-vehicle-status" data-vehicle-status aria-live="polite">
-            {% if form.vehicle %}<strong>Vehículo registrado.</strong> Puedes actualizar sus datos; se avisa si cambias uno.
-            {% elif form.pending_plate %}La búsqueda encontró una patente anterior.
-            {% elif form.values.plate %}<strong>Vehículo nuevo:</strong> se registra al emitir el presupuesto.
-            {% else %}Escribe la patente: si ya está registrada se completan sus datos.{% endif %}
-          </p>
-          {% if not form.correcting %}
-            <div data-previous-plate {% if not form.pending_plate %}hidden{% endif %}>
-              <p class="editor-notice" data-previous-question aria-live="polite">{{ form.pending_plate.question }}</p>
-              <button class="budget-control" type="submit" name="accion" value="patente_actual">Es ese vehículo</button>
-              <button class="budget-control" type="submit" name="accion" value="otro_auto">Es otro auto</button>
-            </div>
+          <div class="editor-vehicle-grid">
+            {% for input in inputs %}{% if input.group == "vehicle" %}{% include "budgets/editor_vehicle_field.html" %}{% endif %}{% endfor %}
+          </div>
+        </fieldset>
+        <fieldset class="editor-section">
+          <legend>Cliente</legend>
+          <div class="editor-vehicle-grid">
+            {% for input in inputs %}{% if input.group == "customer" %}{% include "budgets/editor_vehicle_field.html" %}{% endif %}{% endfor %}
+          </div>
+        </fieldset>
+      </div>
+      {% endwith %}
+      <div data-vehicle-banner aria-live="polite">
+        {% with changed=form.changed_registered_data %}
+          {% if changed %}
+            <p class="editor-banner">⚠ Cambiaste {% if changed|length == 1 %}un dato registrado{% else %}{{ changed|length }} datos registrados{% endif %} del vehículo {{ form.vehicle.plate }} ({% for change in changed %}{{ change.label|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}). Al emitir, la ficha del vehículo queda con los datos nuevos; los PDF ya emitidos no cambian.</p>
           {% endif %}
-          <p class="editor-plate-help" data-registered-only {% if not form.vehicle %}hidden{% endif %}>
-            <a {% if form.vehicle %}href="{% url 'vehicle_edit' form.vehicle.pk %}"{% endif %}>¿Patente mal cargada? Editar vehículo</a>
-          </p>
-        </div>
-        <div class="editor-vehicle-grid">
-          {% for input in form.vehicle_inputs %}
-            <div class="editor-field">
-              <label for="editor-{{ input.field }}">{{ input.label }}{% if not input.required %} <span class="editor-optional">(opcional)</span>{% endif %}</label>
-              {% if input.field == "customer_type" %}
-                <select id="editor-{{ input.field }}" name="{{ input.field }}" data-vehicle-field="{{ input.field }}" aria-required="true"
-                        aria-describedby="editor-{{ input.field }}-note{% if input.error %} editor-{{ input.field }}-error{% endif %}" {% if input.error %}aria-invalid="true"{% endif %}>
-                  <option value="">Elegir…</option>
-                  {% for value, label in editor.customer_types %}<option value="{{ value }}" {% if input.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-                </select>
-              {% else %}
-                <input id="editor-{{ input.field }}" name="{{ input.field }}" value="{{ input.value }}" data-vehicle-field="{{ input.field }}" {% if input.required %}aria-required="true"{% endif %}
-                       aria-describedby="editor-{{ input.field }}-note{% if input.error %} editor-{{ input.field }}-error{% endif %}" {% if input.error %}aria-invalid="true"{% endif %}>
-              {% endif %}
-              <p class="editor-note" id="editor-{{ input.field }}-note" data-vehicle-note="{{ input.field }}">{% if input.change %}{% if input.change.added %}Se agregará al vehículo{% else %}<span class="editor-warning">⚠ Cambiaste un dato registrado (antes: {{ input.change.before }})</span>{% endif %}{% endif %}</p>
-              {% if input.error %}<p class="field-error" id="editor-{{ input.field }}-error">{{ input.error }}</p>{% endif %}
-            </div>
-          {% endfor %}
-        </div>
-        <div data-vehicle-banner aria-live="polite">
-          {% with changed=form.changed_registered_data %}
-            {% if changed %}
-              <p class="editor-banner">⚠ Cambiaste {% if changed|length == 1 %}un dato registrado{% else %}{{ changed|length }} datos registrados{% endif %} del vehículo {{ form.vehicle.plate }} ({% for change in changed %}{{ change.label|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}). Al emitir, la ficha del vehículo queda con los datos nuevos; los PDF ya emitidos no cambian.</p>
-            {% endif %}
-          {% endwith %}
-        </div>
-      </fieldset>
+        {% endwith %}
+      </div>
 
       <fieldset class="editor-section">
         <legend>Trabajo</legend>
@@ -99,7 +83,6 @@
 
       <fieldset class="editor-section">
         <legend>Repuestos</legend>
-        <p class="editor-hint">Escribe el repuesto para buscarlo en el catálogo de precios. Si el presupuesto es solo de mano de obra, deja los repuestos vacíos. El margen y el precio de compra son internos: nunca salen en el PDF.</p>
         <div class="editor-rows" data-rows>
           {% for row in editor.rows %}{% include "budgets/editor_row.html" with number=forloop.counter %}{% endfor %}
         </div>

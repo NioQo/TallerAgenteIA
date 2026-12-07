@@ -29,7 +29,7 @@
   {% endif %}
   {% if preview_available %}
     <p><a href="{% url 'budget_preview' budget.pk %}">Abrir PDF en el navegador</a></p>
-    <iframe class="budget-preview" src="{% url 'budget_preview' budget.pk %}#view=FitH" title="PDF del presupuesto {{ budget.number }}"></iframe>
+    <iframe class="budget-preview" src="{% url 'budget_preview' budget.pk %}#zoom=100" title="PDF del presupuesto {{ budget.number }}"></iframe>
   {% else %}
     <div class="budget-unavailable">
       <p class="empty-state">El PDF no está disponible. Estos son los datos registrados del presupuesto.</p>

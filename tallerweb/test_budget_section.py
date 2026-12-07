@@ -53,7 +53,7 @@ class BudgetSectionTests(TestCase):
                 with self.subTest(view=view, query=query):
                     response = self.client.get(url, {"vista": view, "q": query, "estado": "pendiente"})
                     self.assertContains(response, current.number)
-                    self.assertContains(response, "Pendiente <span>(1)</span>")
+                    self.assertContains(response, "Pendiente (1)</option>")
                     self.assertNotContains(response, old.number)
                     self.assertNotContains(response, rejected.number)
                     self.assertNotContains(response, unrelated.number)
@@ -89,8 +89,8 @@ class BudgetSectionTests(TestCase):
 
         url = reverse("budget_section")
         response = self.client.get(url, {"vista": "tablero"})
-        self.assertContains(response, "Rechazado <span>(1)</span>")
-        self.assertContains(response, "Trabajo terminado <span>(1)</span>")
+        self.assertContains(response, "Rechazado (1)</option>")
+        self.assertContains(response, "Trabajo terminado (1)</option>")
         for budget in (pending, recent_rejected, recent_work):
             self.assertContains(response, budget.number)
         for status, budget in ((Budget.Status.REJECTED, old_rejected), (Budget.Status.COMPLETED, old_work)):
@@ -179,7 +179,7 @@ class BudgetSectionTests(TestCase):
             original = b"%PDF-1.4\noriginal"
             budget.pdf.save("original.pdf", ContentFile(original))
             preview_url = reverse("budget_preview", args=[budget.pk])
-            self.assertContains(self.client.get(reverse("budget_section")), f'src="{preview_url}#view=FitH"')
+            self.assertContains(self.client.get(reverse("budget_section")), f'src="{preview_url}#zoom=100"')
             response = self.client.get(preview_url)
             self.assertEqual(response["X-Frame-Options"], "SAMEORIGIN")
             self.assertTrue(response["Content-Disposition"].startswith("inline"))

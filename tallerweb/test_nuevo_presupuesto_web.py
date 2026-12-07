@@ -289,7 +289,7 @@ class NewBudgetWebTests(TestCase):
         for view in ("documento", "tablero", "lista"):
             self.assertContains(self.client.get(section, {"vista": view}), f'href="{self.url}"')
         prefilled = self.client.get(self.url, {"patente": "ab123cd"})
-        self.assertContains(prefilled, "Vehículo registrado.")
+        self.assertNotContains(prefilled, "Vehículo nuevo:")
         self.assertContains(prefilled, 'value="Lucía Méndez"')
         self.assertContains(prefilled, "¿Patente mal cargada? Editar vehículo")
         loaded = self.client.post(self.url, {**self.form(make="", customer_name=""), "accion": "cargar"})
@@ -309,7 +309,7 @@ class NewBudgetWebTests(TestCase):
 
         editing = self.client.get(self.url)
         self.assertContains(editing, f"Corregir {original.number}")
-        self.assertContains(editing, "Al emitir se crea la versión 2")
+        self.assertContains(editing, "¿Patente mal cargada? Editar vehículo")
         self.assertContains(editing, "readonly")
         self.assertNotContains(editing, "Elegir otro vehículo")
         for value in ("AB 123 CD", "Lucía Méndez", "Kit de embrague", "15000.00", "Original", "Incluye ajuste"):

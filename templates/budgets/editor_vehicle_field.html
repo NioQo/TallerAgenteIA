@@ -1,0 +1,15 @@
+<div class="editor-field">
+  <label for="editor-{{ input.field }}">{{ input.label }}{% if not input.required %} <span class="editor-optional">(opcional)</span>{% endif %}</label>
+  {% if input.field == "customer_type" %}
+    <select id="editor-{{ input.field }}" name="{{ input.field }}" data-vehicle-field="{{ input.field }}" aria-required="true"
+            aria-describedby="editor-{{ input.field }}-note{% if input.error %} editor-{{ input.field }}-error{% endif %}" {% if input.error %}aria-invalid="true"{% endif %}>
+      <option value="">Elegir…</option>
+      {% for value, label in editor.customer_types %}<option value="{{ value }}" {% if input.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  {% else %}
+    <input id="editor-{{ input.field }}" name="{{ input.field }}" value="{{ input.value }}" data-vehicle-field="{{ input.field }}" {% if input.required %}aria-required="true"{% endif %}
+           aria-describedby="editor-{{ input.field }}-note{% if input.error %} editor-{{ input.field }}-error{% endif %}" {% if input.error %}aria-invalid="true"{% endif %}>
+  {% endif %}
+  <p class="editor-note" id="editor-{{ input.field }}-note" data-vehicle-note="{{ input.field }}">{% if input.change %}{% if input.change.added %}Se agregará al vehículo{% else %}<span class="editor-warning">⚠ Cambiaste un dato registrado (antes: {{ input.change.before }})</span>{% endif %}{% endif %}</p>
+  {% if input.error %}<p class="field-error" id="editor-{{ input.field }}-error">{{ input.error }}</p>{% endif %}
+</div>
