@@ -1,0 +1,29 @@
+- generic [ref=e1]:
+  - link "Saltar al contenido" [ref=e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - link "Taller Norte, inicio" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - generic [aria-hidden] [ref=e6]: TN
+        - generic [ref=e7]:
+          - strong [ref=e8]: Taller Norte
+          - generic [ref=e9]: Servicio automotor
+      - navigation "Navegación principal" [ref=e10]:
+        - link "Acceso" [ref=e11] [cursor=pointer]:
+          - /url: /accounts/login/
+  - main [ref=e12]:
+    - region "Acceso del administrador" [ref=e13]:
+      - paragraph [ref=e14]: Área de administración
+      - heading "Acceso del administrador" [level=1] [ref=e15]
+      - paragraph [ref=e16]: Ingresa tus credenciales para gestionar los vehículos del taller.
+      - generic [ref=e17]:
+        - generic [ref=e18]:
+          - generic [ref=e19]: Usuario
+          - textbox "Usuario" [active] [ref=e20]
+        - generic [ref=e21]:
+          - generic [ref=e22]: Contraseña
+          - textbox "Contraseña" [ref=e23]
+        - button "Iniciar sesión" [ref=e24] [cursor=pointer]
+  - contentinfo [ref=e25]:
+    - generic [ref=e26]: Taller Norte · Servicio automotor

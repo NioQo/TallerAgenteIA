@@ -1,0 +1,107 @@
+- generic [active] [ref=f9e1]:
+  - link "Saltar al contenido" [ref=f9e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f9e3]:
+    - generic [ref=f9e4]:
+      - link "FT MOTORS, inicio" [ref=f9e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f9e6]:
+          - generic [aria-hidden] [ref=f9e7]: FT MOTORS
+          - generic [ref=f9e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f9e9]:
+        - link "Vehículos" [ref=f9e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f9e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f9e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f9e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f9e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f9e16]
+  - main [ref=f9e17]:
+    - generic [ref=f9e18]:
+      - paragraph [ref=f9e19]:
+        - link "← Volver a vehículos" [ref=f9e20] [cursor=pointer]:
+          - /url: /
+      - heading "AF812QO" [level=1] [ref=f9e21]
+      - paragraph [ref=f9e22]: Historial del vehículo · Ford Ranger
+    - region "Datos del vehículo" [ref=f9e23]:
+      - generic [ref=f9e24]:
+        - term [ref=f9e25]: Marca
+        - definition [ref=f9e26]: Ford
+        - term [ref=f9e27]: Modelo
+        - definition [ref=f9e28]: Ranger
+        - term [ref=f9e29]: Tipo de cliente
+        - definition [ref=f9e30]: Municipalidad
+        - term [ref=f9e31]: Cliente
+        - definition [ref=f9e32]: Municipalidad del Pilar
+        - term [ref=f9e33]: Teléfono
+        - definition [ref=f9e34]: 555-0100
+        - term [ref=f9e35]: Color
+        - definition [ref=f9e36]: Blanca
+        - term [ref=f9e37]: Dirección
+        - definition [ref=f9e38]: Rivadavia 660 Pilar
+        - term [ref=f9e39]: CUIT
+        - definition [ref=f9e40]: 30-99900582-5
+    - region "Historial de presupuestos" [ref=f9e41]:
+      - heading "Historial de presupuestos" [level=2] [ref=f9e42]
+      - article [ref=f9e43]:
+        - generic [ref=f9e44]:
+          - generic [ref=f9e45]:
+            - paragraph [ref=f9e46]: Presupuesto P-000001
+            - heading "Versión 1" [level=3] [ref=f9e47]
+          - generic [ref=f9e48]:
+            - generic [ref=f9e49]: VIGENTE
+            - generic [ref=f9e50]: Aprobado
+        - form "Cerrar P-000001" [ref=f9e51]:
+          - heading "Registrar trabajo terminado" [level=4] [ref=f9e52]
+          - generic [ref=f9e53]:
+            - text: Importe final cobrado (ARS)
+            - spinbutton "Importe final cobrado (ARS)" [ref=f9e54]
+          - paragraph [ref=f9e55]: "Repuestos utilizados (podés corregirlos respecto del presupuesto):"
+          - generic [ref=f9e56]:
+            - group "Repuesto 1" [ref=f9e57]:
+              - generic [ref=f9e59]:
+                - text: Nombre
+                - textbox "Nombre" [ref=f9e60]: Kit de embrague Luk / SKF
+              - generic [ref=f9e61]:
+                - text: Cantidad
+                - spinbutton "Cantidad" [ref=f9e62]: "1"
+              - button "Quitar repuesto" [ref=f9e63] [cursor=pointer]
+            - group "Repuesto 2" [ref=f9e64]:
+              - generic [ref=f9e66]:
+                - text: Nombre
+                - textbox "Nombre" [ref=f9e67]: Actuador hidráulico Luk / SKF
+              - generic [ref=f9e68]:
+                - text: Cantidad
+                - spinbutton "Cantidad" [ref=f9e69]: "1"
+              - button "Quitar repuesto" [ref=f9e70] [cursor=pointer]
+            - group "Repuesto 3" [ref=f9e71]:
+              - generic [ref=f9e73]:
+                - text: Nombre
+                - textbox "Nombre" [ref=f9e74]: Reparación volante
+              - generic [ref=f9e75]:
+                - text: Cantidad
+                - spinbutton "Cantidad" [ref=f9e76]: "1"
+              - button "Quitar repuesto" [ref=f9e77] [cursor=pointer]
+          - button "Agregar repuesto" [ref=f9e78] [cursor=pointer]
+          - button "Cerrar trabajo" [ref=f9e79] [cursor=pointer]
+        - generic [ref=f9e80]:
+          - paragraph [ref=f9e81]: Fecha16/11/2026 03:14
+          - paragraph [ref=f9e82]: TrabajoCambio de embrague
+        - list [ref=f9e83]:
+          - listitem [ref=f9e84]: "Kit de embrague Luk / SKF: 1 × ARS 1387000,00 = ARS 1387000,00"
+          - listitem [ref=f9e85]: "Actuador hidráulico Luk / SKF: 1 × ARS 300200,00 = ARS 300200,00"
+          - listitem [ref=f9e86]: "Reparación volante: 1 × ARS 250000,00 = ARS 250000,00Observación: Rectificado de volante, apoyo del disco y de placa"
+        - generic [ref=f9e87]:
+          - paragraph [ref=f9e88]:
+            - text: Mano de obra
+            - strong [ref=f9e89]: ARS 1050000,00
+          - paragraph [ref=f9e90]:
+            - text: Total del presupuesto
+            - strong [ref=f9e91]: ARS 2987200,00
+        - paragraph [ref=f9e92]:
+          - link "Descargar PDF" [ref=f9e93] [cursor=pointer]:
+            - /url: /presupuestos/1/pdf/
+  - contentinfo [ref=f9e94]:
+    - generic [ref=f9e95]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

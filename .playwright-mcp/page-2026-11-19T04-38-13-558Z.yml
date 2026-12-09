@@ -1,0 +1,682 @@
+- generic [active] [ref=f3e1]:
+  - link "Saltar al contenido" [ref=f3e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f3e3]:
+    - generic [ref=f3e4]:
+      - link "FT MOTORS, inicio" [ref=f3e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f3e6]:
+          - generic [aria-hidden] [ref=f3e7]: FT MOTORS
+          - generic [ref=f3e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f3e9]:
+        - link "Vehículos" [ref=f3e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f3e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Indicadores" [ref=f3e12] [cursor=pointer]:
+          - /url: /indicadores/
+        - link "Resumen mensual" [ref=f3e13] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f3e15] [cursor=pointer]
+        - button "Modo oscuro" [ref=f3e16] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f3e17]
+  - main [ref=f3e18]:
+    - generic [ref=f3e19]:
+      - generic [ref=f3e20]:
+        - paragraph [ref=f3e21]: Gestión del taller
+        - heading "Vehículos del taller" [level=1] [ref=f3e22]
+        - paragraph [ref=f3e23]: Presupuestos e historial de los vehículos atendidos.
+      - paragraph [ref=f3e24]:
+        - text: "Sesión:"
+        - strong [ref=f3e25]: preview
+    - region "Buscar y filtrar" [ref=f3e26]:
+      - heading "Buscar y filtrar" [level=2] [ref=f3e27]
+      - generic [ref=f3e28]:
+        - generic [ref=f3e29]:
+          - text: Patente
+          - textbox "Patente" [ref=f3e30]
+        - generic [ref=f3e31]:
+          - text: Tipo de cliente
+          - combobox "Tipo de cliente" [ref=f3e32]:
+            - option "Todos" [selected]
+            - option "Municipalidad"
+            - option "Particular"
+        - generic [ref=f3e33]:
+          - text: Fecha del presupuesto desde
+          - textbox "Fecha del presupuesto desde" [ref=f3e34]
+        - generic [ref=f3e35]:
+          - text: hasta
+          - textbox "hasta" [ref=f3e36]
+        - button "Buscar y filtrar" [ref=f3e37] [cursor=pointer]
+    - paragraph [ref=f3e38]:
+      - link "Ver cómo va el taller" [ref=f3e39] [cursor=pointer]:
+        - /url: /indicadores/
+      - button "Exportar datos (CSV)" [ref=f3e40] [cursor=pointer]
+    - region "Presupuestos encontrados" [ref=f3e41]:
+      - heading "Presupuestos encontrados" [level=2] [ref=f3e42]
+      - list [ref=f3e43]:
+        - listitem [ref=f3e44]:
+          - generic [ref=f3e45]: 17/11/2026
+          - generic [ref=f3e46]:
+            - strong [ref=f3e47]: DEMO-050
+            - generic [ref=f3e48]: DEMOTP01 · Particular
+          - link "Ver historial" [ref=f3e49] [cursor=pointer]:
+            - /url: /vehiculos/1/
+        - listitem [ref=f3e50]:
+          - generic [ref=f3e51]: 15/11/2026
+          - generic [ref=f3e52]:
+            - strong [ref=f3e53]: DEMO-049
+            - generic [ref=f3e54]: DEMOTM04 · Municipalidad
+          - link "Ver historial" [ref=f3e55] [cursor=pointer]:
+            - /url: /vehiculos/14/
+        - listitem [ref=f3e56]:
+          - generic [ref=f3e57]: 13/11/2026
+          - generic [ref=f3e58]:
+            - strong [ref=f3e59]: DEMO-048
+            - generic [ref=f3e60]: DEMOTM03 · Municipalidad
+          - link "Ver historial" [ref=f3e61] [cursor=pointer]:
+            - /url: /vehiculos/10/
+        - listitem [ref=f3e62]:
+          - generic [ref=f3e63]: 11/11/2026
+          - generic [ref=f3e64]:
+            - strong [ref=f3e65]: DEMO-047
+            - generic [ref=f3e66]: DEMOTM02 · Municipalidad
+          - link "Ver historial" [ref=f3e67] [cursor=pointer]:
+            - /url: /vehiculos/9/
+        - listitem [ref=f3e68]:
+          - generic [ref=f3e69]: 09/11/2026
+          - generic [ref=f3e70]:
+            - strong [ref=f3e71]: DEMO-046
+            - generic [ref=f3e72]: DEMOTP15 · Particular
+          - link "Ver historial" [ref=f3e73] [cursor=pointer]:
+            - /url: /vehiculos/20/
+        - listitem [ref=f3e74]:
+          - generic [ref=f3e75]: 07/11/2026
+          - generic [ref=f3e76]:
+            - strong [ref=f3e77]: DEMO-045
+            - generic [ref=f3e78]: DEMOTP14 · Particular
+          - link "Ver historial" [ref=f3e79] [cursor=pointer]:
+            - /url: /vehiculos/19/
+        - listitem [ref=f3e80]:
+          - generic [ref=f3e81]: 05/11/2026
+          - generic [ref=f3e82]:
+            - strong [ref=f3e83]: DEMO-044
+            - generic [ref=f3e84]: DEMOTP13 · Particular
+          - link "Ver historial" [ref=f3e85] [cursor=pointer]:
+            - /url: /vehiculos/18/
+        - listitem [ref=f3e86]:
+          - generic [ref=f3e87]: 03/11/2026
+          - generic [ref=f3e88]:
+            - strong [ref=f3e89]: DEMO-043
+            - generic [ref=f3e90]: DEMOTP12 · Particular
+          - link "Ver historial" [ref=f3e91] [cursor=pointer]:
+            - /url: /vehiculos/16/
+        - listitem [ref=f3e92]:
+          - generic [ref=f3e93]: 01/11/2026
+          - generic [ref=f3e94]:
+            - strong [ref=f3e95]: DEMO-042
+            - generic [ref=f3e96]: DEMOTP11 · Particular
+          - link "Ver historial" [ref=f3e97] [cursor=pointer]:
+            - /url: /vehiculos/15/
+        - listitem [ref=f3e98]:
+          - generic [ref=f3e99]: 27/10/2026
+          - generic [ref=f3e100]:
+            - strong [ref=f3e101]: DEMO-041
+            - generic [ref=f3e102]: DEMOTP10 · Particular
+          - link "Ver historial" [ref=f3e103] [cursor=pointer]:
+            - /url: /vehiculos/13/
+        - listitem [ref=f3e104]:
+          - generic [ref=f3e105]: 24/10/2026
+          - generic [ref=f3e106]:
+            - strong [ref=f3e107]: DEMO-040
+            - generic [ref=f3e108]: DEMOTM01 · Municipalidad
+          - link "Ver historial" [ref=f3e109] [cursor=pointer]:
+            - /url: /vehiculos/2/
+        - listitem [ref=f3e110]:
+          - generic [ref=f3e111]: 21/10/2026
+          - generic [ref=f3e112]:
+            - strong [ref=f3e113]: DEMO-039
+            - generic [ref=f3e114]: DEMOTM15 · Municipalidad
+          - link "Ver historial" [ref=f3e115] [cursor=pointer]:
+            - /url: /vehiculos/30/
+        - listitem [ref=f3e116]:
+          - generic [ref=f3e117]: 17/10/2026
+          - generic [ref=f3e118]:
+            - strong [ref=f3e119]: DEMO-038
+            - generic [ref=f3e120]: DEMOTM14 · Municipalidad
+          - link "Ver historial" [ref=f3e121] [cursor=pointer]:
+            - /url: /vehiculos/29/
+        - listitem [ref=f3e122]:
+          - generic [ref=f3e123]: 14/10/2026
+          - generic [ref=f3e124]:
+            - strong [ref=f3e125]: DEMO-037
+            - generic [ref=f3e126]: DEMOTP09 · Particular
+          - link "Ver historial" [ref=f3e127] [cursor=pointer]:
+            - /url: /vehiculos/12/
+        - listitem [ref=f3e128]:
+          - generic [ref=f3e129]: 11/10/2026
+          - generic [ref=f3e130]:
+            - strong [ref=f3e131]: DEMO-036
+            - generic [ref=f3e132]: DEMOTP08 · Particular
+          - link "Ver historial" [ref=f3e133] [cursor=pointer]:
+            - /url: /vehiculos/11/
+        - listitem [ref=f3e134]:
+          - generic [ref=f3e135]: 07/10/2026
+          - generic [ref=f3e136]:
+            - strong [ref=f3e137]: DEMO-035
+            - generic [ref=f3e138]: DEMOTM13 · Municipalidad
+          - link "Ver historial" [ref=f3e139] [cursor=pointer]:
+            - /url: /vehiculos/28/
+        - listitem [ref=f3e140]:
+          - generic [ref=f3e141]: 04/10/2026
+          - generic [ref=f3e142]:
+            - strong [ref=f3e143]: DEMO-034
+            - generic [ref=f3e144]: DEMOTM12 · Municipalidad
+          - link "Ver historial" [ref=f3e145] [cursor=pointer]:
+            - /url: /vehiculos/27/
+        - listitem [ref=f3e146]:
+          - generic [ref=f3e147]: 01/10/2026
+          - generic [ref=f3e148]:
+            - strong [ref=f3e149]: DEMO-033
+            - generic [ref=f3e150]: DEMOTP07 · Particular
+          - link "Ver historial" [ref=f3e151] [cursor=pointer]:
+            - /url: /vehiculos/8/
+        - listitem [ref=f3e152]:
+          - generic [ref=f3e153]: 26/09/2026
+          - generic [ref=f3e154]:
+            - strong [ref=f3e155]: DEMO-032
+            - generic [ref=f3e156]: DEMOTP06 · Particular
+          - link "Ver historial" [ref=f3e157] [cursor=pointer]:
+            - /url: /vehiculos/7/
+        - listitem [ref=f3e158]:
+          - generic [ref=f3e159]: 23/09/2026
+          - generic [ref=f3e160]:
+            - strong [ref=f3e161]: DEMO-031
+            - generic [ref=f3e162]: DEMOTP05 · Particular
+          - link "Ver historial" [ref=f3e163] [cursor=pointer]:
+            - /url: /vehiculos/6/
+        - listitem [ref=f3e164]:
+          - generic [ref=f3e165]: 20/09/2026
+          - generic [ref=f3e166]:
+            - strong [ref=f3e167]: DEMO-030
+            - generic [ref=f3e168]: DEMOTM11 · Municipalidad
+          - link "Ver historial" [ref=f3e169] [cursor=pointer]:
+            - /url: /vehiculos/26/
+        - listitem [ref=f3e170]:
+          - generic [ref=f3e171]: 17/09/2026
+          - generic [ref=f3e172]:
+            - strong [ref=f3e173]: DEMO-029
+            - generic [ref=f3e174]: DEMOTM10 · Municipalidad
+          - link "Ver historial" [ref=f3e175] [cursor=pointer]:
+            - /url: /vehiculos/25/
+        - listitem [ref=f3e176]:
+          - generic [ref=f3e177]: 13/09/2026
+          - generic [ref=f3e178]:
+            - strong [ref=f3e179]: DEMO-028
+            - generic [ref=f3e180]: DEMOTP04 · Particular
+          - link "Ver historial" [ref=f3e181] [cursor=pointer]:
+            - /url: /vehiculos/5/
+        - listitem [ref=f3e182]:
+          - generic [ref=f3e183]: 10/09/2026
+          - generic [ref=f3e184]:
+            - strong [ref=f3e185]: DEMO-027
+            - generic [ref=f3e186]: DEMOTM09 · Municipalidad
+          - link "Ver historial" [ref=f3e187] [cursor=pointer]:
+            - /url: /vehiculos/24/
+        - listitem [ref=f3e188]:
+          - generic [ref=f3e189]: 07/09/2026
+          - generic [ref=f3e190]:
+            - strong [ref=f3e191]: DEMO-026
+            - generic [ref=f3e192]: DEMOTM08 · Municipalidad
+          - link "Ver historial" [ref=f3e193] [cursor=pointer]:
+            - /url: /vehiculos/23/
+        - listitem [ref=f3e194]:
+          - generic [ref=f3e195]: 04/09/2026
+          - generic [ref=f3e196]:
+            - strong [ref=f3e197]: DEMO-025
+            - generic [ref=f3e198]: DEMOTP03 · Particular
+          - link "Ver historial" [ref=f3e199] [cursor=pointer]:
+            - /url: /vehiculos/4/
+        - listitem [ref=f3e200]:
+          - generic [ref=f3e201]: 01/09/2026
+          - generic [ref=f3e202]:
+            - strong [ref=f3e203]: DEMO-024
+            - generic [ref=f3e204]: DEMOTM07 · Municipalidad
+          - link "Ver historial" [ref=f3e205] [cursor=pointer]:
+            - /url: /vehiculos/22/
+        - listitem [ref=f3e206]:
+          - generic [ref=f3e207]: 27/08/2026
+          - generic [ref=f3e208]:
+            - strong [ref=f3e209]: DEMO-023
+            - generic [ref=f3e210]: DEMOTP02 · Particular
+          - link "Ver historial" [ref=f3e211] [cursor=pointer]:
+            - /url: /vehiculos/3/
+        - listitem [ref=f3e212]:
+          - generic [ref=f3e213]: 23/08/2026
+          - generic [ref=f3e214]:
+            - strong [ref=f3e215]: DEMO-022
+            - generic [ref=f3e216]: DEMOTP01 · Particular
+          - link "Ver historial" [ref=f3e217] [cursor=pointer]:
+            - /url: /vehiculos/1/
+        - listitem [ref=f3e218]:
+          - generic [ref=f3e219]: 19/08/2026
+          - generic [ref=f3e220]:
+            - strong [ref=f3e221]: DEMO-021
+            - generic [ref=f3e222]: DEMOTM06 · Municipalidad
+          - link "Ver historial" [ref=f3e223] [cursor=pointer]:
+            - /url: /vehiculos/21/
+        - listitem [ref=f3e224]:
+          - generic [ref=f3e225]: 16/08/2026
+          - generic [ref=f3e226]:
+            - strong [ref=f3e227]: DEMO-020
+            - generic [ref=f3e228]: DEMOTP15 · Particular
+          - link "Ver historial" [ref=f3e229] [cursor=pointer]:
+            - /url: /vehiculos/20/
+        - listitem [ref=f3e230]:
+          - generic [ref=f3e231]: 12/08/2026
+          - generic [ref=f3e232]:
+            - strong [ref=f3e233]: DEMO-019
+            - generic [ref=f3e234]: DEMOTP14 · Particular
+          - link "Ver historial" [ref=f3e235] [cursor=pointer]:
+            - /url: /vehiculos/19/
+        - listitem [ref=f3e236]:
+          - generic [ref=f3e237]: 08/08/2026
+          - generic [ref=f3e238]:
+            - strong [ref=f3e239]: DEMO-018
+            - generic [ref=f3e240]: DEMOTP13 · Particular
+          - link "Ver historial" [ref=f3e241] [cursor=pointer]:
+            - /url: /vehiculos/18/
+        - listitem [ref=f3e242]:
+          - generic [ref=f3e243]: 04/08/2026
+          - generic [ref=f3e244]:
+            - strong [ref=f3e245]: DEMO-017
+            - generic [ref=f3e246]: DEMOTM05 · Municipalidad
+          - link "Ver historial" [ref=f3e247] [cursor=pointer]:
+            - /url: /vehiculos/17/
+        - listitem [ref=f3e248]:
+          - generic [ref=f3e249]: 01/08/2026
+          - generic [ref=f3e250]:
+            - strong [ref=f3e251]: DEMO-016
+            - generic [ref=f3e252]: DEMOTP12 · Particular
+          - link "Ver historial" [ref=f3e253] [cursor=pointer]:
+            - /url: /vehiculos/16/
+        - listitem [ref=f3e254]:
+          - generic [ref=f3e255]: 27/07/2026
+          - generic [ref=f3e256]:
+            - strong [ref=f3e257]: DEMO-015
+            - generic [ref=f3e258]: DEMOTP11 · Particular
+          - link "Ver historial" [ref=f3e259] [cursor=pointer]:
+            - /url: /vehiculos/15/
+        - listitem [ref=f3e260]:
+          - generic [ref=f3e261]: 23/07/2026
+          - generic [ref=f3e262]:
+            - strong [ref=f3e263]: DEMO-014
+            - generic [ref=f3e264]: DEMOTM04 · Municipalidad
+          - link "Ver historial" [ref=f3e265] [cursor=pointer]:
+            - /url: /vehiculos/14/
+        - listitem [ref=f3e266]:
+          - generic [ref=f3e267]: 19/07/2026
+          - generic [ref=f3e268]:
+            - strong [ref=f3e269]: DEMO-013
+            - generic [ref=f3e270]: DEMOTP10 · Particular
+          - link "Ver historial" [ref=f3e271] [cursor=pointer]:
+            - /url: /vehiculos/13/
+        - listitem [ref=f3e272]:
+          - generic [ref=f3e273]: 16/07/2026
+          - generic [ref=f3e274]:
+            - strong [ref=f3e275]: DEMO-012
+            - generic [ref=f3e276]: DEMOTP09 · Particular
+          - link "Ver historial" [ref=f3e277] [cursor=pointer]:
+            - /url: /vehiculos/12/
+        - listitem [ref=f3e278]:
+          - generic [ref=f3e279]: 12/07/2026
+          - generic [ref=f3e280]:
+            - strong [ref=f3e281]: DEMO-011
+            - generic [ref=f3e282]: DEMOTP08 · Particular
+          - link "Ver historial" [ref=f3e283] [cursor=pointer]:
+            - /url: /vehiculos/11/
+        - listitem [ref=f3e284]:
+          - generic [ref=f3e285]: 08/07/2026
+          - generic [ref=f3e286]:
+            - strong [ref=f3e287]: DEMO-010
+            - generic [ref=f3e288]: DEMOTM03 · Municipalidad
+          - link "Ver historial" [ref=f3e289] [cursor=pointer]:
+            - /url: /vehiculos/10/
+        - listitem [ref=f3e290]:
+          - generic [ref=f3e291]: 04/07/2026
+          - generic [ref=f3e292]:
+            - strong [ref=f3e293]: DEMO-009
+            - generic [ref=f3e294]: DEMOTM02 · Municipalidad
+          - link "Ver historial" [ref=f3e295] [cursor=pointer]:
+            - /url: /vehiculos/9/
+        - listitem [ref=f3e296]:
+          - generic [ref=f3e297]: 01/07/2026
+          - generic [ref=f3e298]:
+            - strong [ref=f3e299]: DEMO-008
+            - generic [ref=f3e300]: DEMOTP07 · Particular
+          - link "Ver historial" [ref=f3e301] [cursor=pointer]:
+            - /url: /vehiculos/8/
+        - listitem [ref=f3e302]:
+          - generic [ref=f3e303]: 25/06/2026
+          - generic [ref=f3e304]:
+            - strong [ref=f3e305]: DEMO-007
+            - generic [ref=f3e306]: DEMOTP06 · Particular
+          - link "Ver historial" [ref=f3e307] [cursor=pointer]:
+            - /url: /vehiculos/7/
+        - listitem [ref=f3e308]:
+          - generic [ref=f3e309]: 21/06/2026
+          - generic [ref=f3e310]:
+            - strong [ref=f3e311]: DEMO-006
+            - generic [ref=f3e312]: DEMOTP05 · Particular
+          - link "Ver historial" [ref=f3e313] [cursor=pointer]:
+            - /url: /vehiculos/6/
+        - listitem [ref=f3e314]:
+          - generic [ref=f3e315]: 17/06/2026
+          - generic [ref=f3e316]:
+            - strong [ref=f3e317]: DEMO-005
+            - generic [ref=f3e318]: DEMOTP04 · Particular
+          - link "Ver historial" [ref=f3e319] [cursor=pointer]:
+            - /url: /vehiculos/5/
+        - listitem [ref=f3e320]:
+          - generic [ref=f3e321]: 13/06/2026
+          - generic [ref=f3e322]:
+            - strong [ref=f3e323]: DEMO-004
+            - generic [ref=f3e324]: DEMOTP03 · Particular
+          - link "Ver historial" [ref=f3e325] [cursor=pointer]:
+            - /url: /vehiculos/4/
+        - listitem [ref=f3e326]:
+          - generic [ref=f3e327]: 09/06/2026
+          - generic [ref=f3e328]:
+            - strong [ref=f3e329]: DEMO-003
+            - generic [ref=f3e330]: DEMOTP02 · Particular
+          - link "Ver historial" [ref=f3e331] [cursor=pointer]:
+            - /url: /vehiculos/3/
+        - listitem [ref=f3e332]:
+          - generic [ref=f3e333]: 05/06/2026
+          - generic [ref=f3e334]:
+            - strong [ref=f3e335]: DEMO-002
+            - generic [ref=f3e336]: DEMOTM01 · Municipalidad
+          - link "Ver historial" [ref=f3e337] [cursor=pointer]:
+            - /url: /vehiculos/2/
+        - listitem [ref=f3e338]:
+          - generic [ref=f3e339]: 01/06/2026
+          - generic [ref=f3e340]:
+            - strong [ref=f3e341]: DEMO-001
+            - generic [ref=f3e342]: DEMOTP01 · Particular
+          - link "Ver historial" [ref=f3e343] [cursor=pointer]:
+            - /url: /vehiculos/1/
+    - region "Vehículos" [ref=f3e344]:
+      - heading "Vehículos" [level=2] [ref=f3e345]
+      - list [ref=f3e346]:
+        - listitem [ref=f3e347]:
+          - generic [ref=f3e348]:
+            - link [ref=f3e349] [cursor=pointer]:
+              - /url: /vehiculos/2/
+              - strong [ref=f3e350]: DEMOTM01
+            - generic [ref=f3e351]: Ford Ranger · Municipalidad
+          - link "Abrir historial" [ref=f3e352] [cursor=pointer]:
+            - /url: /vehiculos/2/
+            - text: Abrir historial →
+        - listitem [ref=f3e353]:
+          - generic [ref=f3e354]:
+            - link [ref=f3e355] [cursor=pointer]:
+              - /url: /vehiculos/9/
+              - strong [ref=f3e356]: DEMOTM02
+            - generic [ref=f3e357]: Toyota Hilux · Municipalidad
+          - link "Abrir historial" [ref=f3e358] [cursor=pointer]:
+            - /url: /vehiculos/9/
+            - text: Abrir historial →
+        - listitem [ref=f3e359]:
+          - generic [ref=f3e360]:
+            - link [ref=f3e361] [cursor=pointer]:
+              - /url: /vehiculos/10/
+              - strong [ref=f3e362]: DEMOTM03
+            - generic [ref=f3e363]: Renault Kangoo · Municipalidad
+          - link "Abrir historial" [ref=f3e364] [cursor=pointer]:
+            - /url: /vehiculos/10/
+            - text: Abrir historial →
+        - listitem [ref=f3e365]:
+          - generic [ref=f3e366]:
+            - link [ref=f3e367] [cursor=pointer]:
+              - /url: /vehiculos/14/
+              - strong [ref=f3e368]: DEMOTM04
+            - generic [ref=f3e369]: Volkswagen Amarok · Municipalidad
+          - link "Abrir historial" [ref=f3e370] [cursor=pointer]:
+            - /url: /vehiculos/14/
+            - text: Abrir historial →
+        - listitem [ref=f3e371]:
+          - generic [ref=f3e372]:
+            - link [ref=f3e373] [cursor=pointer]:
+              - /url: /vehiculos/17/
+              - strong [ref=f3e374]: DEMOTM05
+            - generic [ref=f3e375]: Ford Ranger · Municipalidad
+          - link "Abrir historial" [ref=f3e376] [cursor=pointer]:
+            - /url: /vehiculos/17/
+            - text: Abrir historial →
+        - listitem [ref=f3e377]:
+          - generic [ref=f3e378]:
+            - link [ref=f3e379] [cursor=pointer]:
+              - /url: /vehiculos/21/
+              - strong [ref=f3e380]: DEMOTM06
+            - generic [ref=f3e381]: Toyota Hilux · Municipalidad
+          - link "Abrir historial" [ref=f3e382] [cursor=pointer]:
+            - /url: /vehiculos/21/
+            - text: Abrir historial →
+        - listitem [ref=f3e383]:
+          - generic [ref=f3e384]:
+            - link [ref=f3e385] [cursor=pointer]:
+              - /url: /vehiculos/22/
+              - strong [ref=f3e386]: DEMOTM07
+            - generic [ref=f3e387]: Renault Kangoo · Municipalidad
+          - link "Abrir historial" [ref=f3e388] [cursor=pointer]:
+            - /url: /vehiculos/22/
+            - text: Abrir historial →
+        - listitem [ref=f3e389]:
+          - generic [ref=f3e390]:
+            - link [ref=f3e391] [cursor=pointer]:
+              - /url: /vehiculos/23/
+              - strong [ref=f3e392]: DEMOTM08
+            - generic [ref=f3e393]: Volkswagen Amarok · Municipalidad
+          - link "Abrir historial" [ref=f3e394] [cursor=pointer]:
+            - /url: /vehiculos/23/
+            - text: Abrir historial →
+        - listitem [ref=f3e395]:
+          - generic [ref=f3e396]:
+            - link [ref=f3e397] [cursor=pointer]:
+              - /url: /vehiculos/24/
+              - strong [ref=f3e398]: DEMOTM09
+            - generic [ref=f3e399]: Ford Ranger · Municipalidad
+          - link "Abrir historial" [ref=f3e400] [cursor=pointer]:
+            - /url: /vehiculos/24/
+            - text: Abrir historial →
+        - listitem [ref=f3e401]:
+          - generic [ref=f3e402]:
+            - link [ref=f3e403] [cursor=pointer]:
+              - /url: /vehiculos/25/
+              - strong [ref=f3e404]: DEMOTM10
+            - generic [ref=f3e405]: Toyota Hilux · Municipalidad
+          - link "Abrir historial" [ref=f3e406] [cursor=pointer]:
+            - /url: /vehiculos/25/
+            - text: Abrir historial →
+        - listitem [ref=f3e407]:
+          - generic [ref=f3e408]:
+            - link [ref=f3e409] [cursor=pointer]:
+              - /url: /vehiculos/26/
+              - strong [ref=f3e410]: DEMOTM11
+            - generic [ref=f3e411]: Renault Kangoo · Municipalidad
+          - link "Abrir historial" [ref=f3e412] [cursor=pointer]:
+            - /url: /vehiculos/26/
+            - text: Abrir historial →
+        - listitem [ref=f3e413]:
+          - generic [ref=f3e414]:
+            - link [ref=f3e415] [cursor=pointer]:
+              - /url: /vehiculos/27/
+              - strong [ref=f3e416]: DEMOTM12
+            - generic [ref=f3e417]: Volkswagen Amarok · Municipalidad
+          - link "Abrir historial" [ref=f3e418] [cursor=pointer]:
+            - /url: /vehiculos/27/
+            - text: Abrir historial →
+        - listitem [ref=f3e419]:
+          - generic [ref=f3e420]:
+            - link [ref=f3e421] [cursor=pointer]:
+              - /url: /vehiculos/28/
+              - strong [ref=f3e422]: DEMOTM13
+            - generic [ref=f3e423]: Ford Ranger · Municipalidad
+          - link "Abrir historial" [ref=f3e424] [cursor=pointer]:
+            - /url: /vehiculos/28/
+            - text: Abrir historial →
+        - listitem [ref=f3e425]:
+          - generic [ref=f3e426]:
+            - link [ref=f3e427] [cursor=pointer]:
+              - /url: /vehiculos/29/
+              - strong [ref=f3e428]: DEMOTM14
+            - generic [ref=f3e429]: Toyota Hilux · Municipalidad
+          - link "Abrir historial" [ref=f3e430] [cursor=pointer]:
+            - /url: /vehiculos/29/
+            - text: Abrir historial →
+        - listitem [ref=f3e431]:
+          - generic [ref=f3e432]:
+            - link [ref=f3e433] [cursor=pointer]:
+              - /url: /vehiculos/30/
+              - strong [ref=f3e434]: DEMOTM15
+            - generic [ref=f3e435]: Renault Kangoo · Municipalidad
+          - link "Abrir historial" [ref=f3e436] [cursor=pointer]:
+            - /url: /vehiculos/30/
+            - text: Abrir historial →
+        - listitem [ref=f3e437]:
+          - generic [ref=f3e438]:
+            - link [ref=f3e439] [cursor=pointer]:
+              - /url: /vehiculos/1/
+              - strong [ref=f3e440]: DEMOTP01
+            - generic [ref=f3e441]: Fiat Cronos · Particular
+          - link "Abrir historial" [ref=f3e442] [cursor=pointer]:
+            - /url: /vehiculos/1/
+            - text: Abrir historial →
+        - listitem [ref=f3e443]:
+          - generic [ref=f3e444]:
+            - link [ref=f3e445] [cursor=pointer]:
+              - /url: /vehiculos/3/
+              - strong [ref=f3e446]: DEMOTP02
+            - generic [ref=f3e447]: Peugeot 208 · Particular
+          - link "Abrir historial" [ref=f3e448] [cursor=pointer]:
+            - /url: /vehiculos/3/
+            - text: Abrir historial →
+        - listitem [ref=f3e449]:
+          - generic [ref=f3e450]:
+            - link [ref=f3e451] [cursor=pointer]:
+              - /url: /vehiculos/4/
+              - strong [ref=f3e452]: DEMOTP03
+            - generic [ref=f3e453]: Chevrolet Onix · Particular
+          - link "Abrir historial" [ref=f3e454] [cursor=pointer]:
+            - /url: /vehiculos/4/
+            - text: Abrir historial →
+        - listitem [ref=f3e455]:
+          - generic [ref=f3e456]:
+            - link [ref=f3e457] [cursor=pointer]:
+              - /url: /vehiculos/5/
+              - strong [ref=f3e458]: DEMOTP04
+            - generic [ref=f3e459]: Renault Sandero · Particular
+          - link "Abrir historial" [ref=f3e460] [cursor=pointer]:
+            - /url: /vehiculos/5/
+            - text: Abrir historial →
+        - listitem [ref=f3e461]:
+          - generic [ref=f3e462]:
+            - link [ref=f3e463] [cursor=pointer]:
+              - /url: /vehiculos/6/
+              - strong [ref=f3e464]: DEMOTP05
+            - generic [ref=f3e465]: Fiat Cronos · Particular
+          - link "Abrir historial" [ref=f3e466] [cursor=pointer]:
+            - /url: /vehiculos/6/
+            - text: Abrir historial →
+        - listitem [ref=f3e467]:
+          - generic [ref=f3e468]:
+            - link [ref=f3e469] [cursor=pointer]:
+              - /url: /vehiculos/7/
+              - strong [ref=f3e470]: DEMOTP06
+            - generic [ref=f3e471]: Peugeot 208 · Particular
+          - link "Abrir historial" [ref=f3e472] [cursor=pointer]:
+            - /url: /vehiculos/7/
+            - text: Abrir historial →
+        - listitem [ref=f3e473]:
+          - generic [ref=f3e474]:
+            - link [ref=f3e475] [cursor=pointer]:
+              - /url: /vehiculos/8/
+              - strong [ref=f3e476]: DEMOTP07
+            - generic [ref=f3e477]: Chevrolet Onix · Particular
+          - link "Abrir historial" [ref=f3e478] [cursor=pointer]:
+            - /url: /vehiculos/8/
+            - text: Abrir historial →
+        - listitem [ref=f3e479]:
+          - generic [ref=f3e480]:
+            - link [ref=f3e481] [cursor=pointer]:
+              - /url: /vehiculos/11/
+              - strong [ref=f3e482]: DEMOTP08
+            - generic [ref=f3e483]: Renault Sandero · Particular
+          - link "Abrir historial" [ref=f3e484] [cursor=pointer]:
+            - /url: /vehiculos/11/
+            - text: Abrir historial →
+        - listitem [ref=f3e485]:
+          - generic [ref=f3e486]:
+            - link [ref=f3e487] [cursor=pointer]:
+              - /url: /vehiculos/12/
+              - strong [ref=f3e488]: DEMOTP09
+            - generic [ref=f3e489]: Fiat Cronos · Particular
+          - link "Abrir historial" [ref=f3e490] [cursor=pointer]:
+            - /url: /vehiculos/12/
+            - text: Abrir historial →
+        - listitem [ref=f3e491]:
+          - generic [ref=f3e492]:
+            - link [ref=f3e493] [cursor=pointer]:
+              - /url: /vehiculos/13/
+              - strong [ref=f3e494]: DEMOTP10
+            - generic [ref=f3e495]: Peugeot 208 · Particular
+          - link "Abrir historial" [ref=f3e496] [cursor=pointer]:
+            - /url: /vehiculos/13/
+            - text: Abrir historial →
+        - listitem [ref=f3e497]:
+          - generic [ref=f3e498]:
+            - link [ref=f3e499] [cursor=pointer]:
+              - /url: /vehiculos/15/
+              - strong [ref=f3e500]: DEMOTP11
+            - generic [ref=f3e501]: Chevrolet Onix · Particular
+          - link "Abrir historial" [ref=f3e502] [cursor=pointer]:
+            - /url: /vehiculos/15/
+            - text: Abrir historial →
+        - listitem [ref=f3e503]:
+          - generic [ref=f3e504]:
+            - link [ref=f3e505] [cursor=pointer]:
+              - /url: /vehiculos/16/
+              - strong [ref=f3e506]: DEMOTP12
+            - generic [ref=f3e507]: Renault Sandero · Particular
+          - link "Abrir historial" [ref=f3e508] [cursor=pointer]:
+            - /url: /vehiculos/16/
+            - text: Abrir historial →
+        - listitem [ref=f3e509]:
+          - generic [ref=f3e510]:
+            - link [ref=f3e511] [cursor=pointer]:
+              - /url: /vehiculos/18/
+              - strong [ref=f3e512]: DEMOTP13
+            - generic [ref=f3e513]: Fiat Cronos · Particular
+          - link "Abrir historial" [ref=f3e514] [cursor=pointer]:
+            - /url: /vehiculos/18/
+            - text: Abrir historial →
+        - listitem [ref=f3e515]:
+          - generic [ref=f3e516]:
+            - link [ref=f3e517] [cursor=pointer]:
+              - /url: /vehiculos/19/
+              - strong [ref=f3e518]: DEMOTP14
+            - generic [ref=f3e519]: Peugeot 208 · Particular
+          - link "Abrir historial" [ref=f3e520] [cursor=pointer]:
+            - /url: /vehiculos/19/
+            - text: Abrir historial →
+        - listitem [ref=f3e521]:
+          - generic [ref=f3e522]:
+            - link [ref=f3e523] [cursor=pointer]:
+              - /url: /vehiculos/20/
+              - strong [ref=f3e524]: DEMOTP15
+            - generic [ref=f3e525]: Chevrolet Onix · Particular
+          - link "Abrir historial" [ref=f3e526] [cursor=pointer]:
+            - /url: /vehiculos/20/
+            - text: Abrir historial →
+  - contentinfo [ref=f3e527]:
+    - generic [ref=f3e528]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

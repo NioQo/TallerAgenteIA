@@ -1,0 +1,88 @@
+- generic [active] [ref=f27e1]:
+  - link "Saltar al contenido" [ref=f27e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f27e3]:
+    - generic [ref=f27e4]:
+      - link "FT MOTORS, inicio" [ref=f27e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f27e6]:
+          - generic [aria-hidden] [ref=f27e7]: FT MOTORS
+          - generic [ref=f27e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f27e9]:
+        - link "Vehículos" [ref=f27e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f27e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f27e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f27e14] [cursor=pointer]
+        - button "Modo claro" [ref=f27e15] [cursor=pointer]: ☀ Modo claro
+      - status [ref=f27e16]
+  - main [ref=f27e17]:
+    - generic [ref=f27e18]:
+      - generic [ref=f27e19]:
+        - paragraph [ref=f27e20]: Catálogo de precios
+        - heading "Repuestos" [level=1] [ref=f27e21]
+        - paragraph [ref=f27e22]: Último precio conocido de cada repuesto. Cambiarlo aquí no modifica presupuestos, trabajos ni PDF ya emitidos.
+      - paragraph [ref=f27e23]:
+        - link "Nuevo repuesto" [ref=f27e24] [cursor=pointer]:
+          - /url: /repuestos/nuevo/
+    - region "Buscar por nombre" [ref=f27e25]:
+      - heading "Buscar por nombre" [level=2] [ref=f27e26]
+      - generic [ref=f27e27]:
+        - generic [ref=f27e28]:
+          - text: Nombre del repuesto
+          - searchbox "Nombre del repuesto" [ref=f27e29]
+        - button "Buscar" [ref=f27e30] [cursor=pointer]
+    - region "Listado" [ref=f27e31]:
+      - heading "Listado" [level=2] [ref=f27e32]
+      - table "Repuestos del catálogo de precios, en orden alfabético" [ref=f27e34]:
+        - caption [ref=f27e35]: Repuestos del catálogo de precios, en orden alfabético
+        - rowgroup [ref=f27e36]:
+          - row [ref=f27e37]:
+            - columnheader "Repuesto" [ref=f27e38]
+            - columnheader "Último precio (ARS)" [ref=f27e39]
+            - columnheader "Última actualización" [ref=f27e40]
+            - columnheader "Acciones" [ref=f27e41]
+        - rowgroup [ref=f27e42]:
+          - row [ref=f27e43]:
+            - rowheader "Bujia" [ref=f27e44]
+            - 'cell "Último precio: ARS 2000,00" [ref=f27e45]'
+            - 'cell "Última actualización: 16/11/2026 03:34" [ref=f27e46]'
+            - cell [ref=f27e47]:
+              - link "Editar Bujia" [ref=f27e48] [cursor=pointer]:
+                - /url: /repuestos/2/editar/
+                - text: Editar
+                - generic [ref=f27e49]: Bujia
+              - link "Eliminar Bujia" [ref=f27e50] [cursor=pointer]:
+                - /url: /repuestos/2/eliminar/
+                - text: Eliminar
+                - generic [ref=f27e51]: Bujia
+          - row [ref=f27e52]:
+            - rowheader "Filtro" [ref=f27e53]
+            - 'cell "Último precio: ARS 1000,00" [ref=f27e54]'
+            - 'cell "Última actualización: 16/11/2026 03:34" [ref=f27e55]'
+            - cell [ref=f27e56]:
+              - link "Editar Filtro" [ref=f27e57] [cursor=pointer]:
+                - /url: /repuestos/1/editar/
+                - text: Editar
+                - generic [ref=f27e58]: Filtro
+              - link "Eliminar Filtro" [ref=f27e59] [cursor=pointer]:
+                - /url: /repuestos/1/eliminar/
+                - text: Eliminar
+                - generic [ref=f27e60]: Filtro
+          - row [ref=f27e61]:
+            - rowheader "Prueba teclado editada" [ref=f27e62]
+            - 'cell "Último precio: ARS 1500,75" [ref=f27e63]'
+            - 'cell "Última actualización: 16/11/2026 03:35" [ref=f27e64]'
+            - cell [ref=f27e65]:
+              - link "Editar Prueba teclado editada" [ref=f27e66] [cursor=pointer]:
+                - /url: /repuestos/3/editar/
+                - text: Editar
+                - generic [ref=f27e67]: Prueba teclado editada
+              - link "Eliminar Prueba teclado editada" [ref=f27e68] [cursor=pointer]:
+                - /url: /repuestos/3/eliminar/
+                - text: Eliminar
+                - generic [ref=f27e69]: Prueba teclado editada
+  - contentinfo [ref=f27e70]:
+    - generic [ref=f27e71]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

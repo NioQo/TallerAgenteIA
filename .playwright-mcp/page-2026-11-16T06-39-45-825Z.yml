@@ -1,0 +1,58 @@
+- generic [active] [ref=f42e1]:
+  - link "Saltar al contenido" [ref=f42e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f42e3]:
+    - generic [ref=f42e4]:
+      - link "FT MOTORS, inicio" [ref=f42e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f42e6]:
+          - generic [aria-hidden] [ref=f42e7]: FT MOTORS
+          - generic [ref=f42e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f42e9]:
+        - link "Vehículos" [ref=f42e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f42e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f42e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f42e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f42e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f42e16]
+  - main [ref=f42e17]:
+    - generic [ref=f42e18]:
+      - generic [ref=f42e19]:
+        - paragraph [ref=f42e20]: Gestión del taller
+        - heading "Vehículos del taller" [level=1] [ref=f42e21]
+        - paragraph [ref=f42e22]: Presupuestos e historial de los vehículos atendidos.
+      - paragraph [ref=f42e23]:
+        - text: "Sesión:"
+        - strong [ref=f42e24]: acceptance
+    - region "Buscar y filtrar" [ref=f42e25]:
+      - heading "Buscar y filtrar" [level=2] [ref=f42e26]
+      - generic [ref=f42e27]:
+        - generic [ref=f42e28]:
+          - text: Patente
+          - textbox "Patente" [ref=f42e29]
+        - generic [ref=f42e30]:
+          - text: Tipo de cliente
+          - combobox "Tipo de cliente" [ref=f42e31]:
+            - option "Todos" [selected]
+            - option "Municipalidad"
+            - option "Particular"
+        - generic [ref=f42e32]:
+          - text: Fecha del presupuesto desde
+          - textbox "Fecha del presupuesto desde" [ref=f42e33]
+        - generic [ref=f42e34]:
+          - text: hasta
+          - textbox "hasta" [ref=f42e35]
+        - button "Buscar y filtrar" [ref=f42e36] [cursor=pointer]
+    - paragraph [ref=f42e37]:
+      - button "Exportar datos (CSV)" [ref=f42e38] [cursor=pointer]
+    - region "Presupuestos encontrados" [ref=f42e39]:
+      - heading "Presupuestos encontrados" [level=2] [ref=f42e40]
+      - paragraph [ref=f42e41]: Todavía no hay presupuestos registrados.
+    - region "Vehículos" [ref=f42e42]:
+      - heading "Vehículos" [level=2] [ref=f42e43]
+      - paragraph [ref=f42e44]: Todavía no hay vehículos registrados.
+  - contentinfo [ref=f42e45]:
+    - generic [ref=f42e46]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

@@ -1,0 +1,22 @@
+{
+  "name": "taller-pulso-video",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Video de presentación de Taller Pulso (Remotion)",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render TallerPulso out/taller-pulso.mp4",
+    "still": "remotion still TallerPulso out/frame.png"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.545",
+    "@remotion/google-fonts": "4.0.545",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.545"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.8",
+    "typescript": "5.8.3"
+  }
+}

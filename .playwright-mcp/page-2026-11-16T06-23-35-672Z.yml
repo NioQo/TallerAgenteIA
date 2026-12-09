@@ -1,0 +1,84 @@
+- generic [active] [ref=f10e1]:
+  - link "Saltar al contenido" [ref=f10e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f10e3]:
+    - generic [ref=f10e4]:
+      - link "FT MOTORS, inicio" [ref=f10e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f10e6]:
+          - generic [aria-hidden] [ref=f10e7]: FT MOTORS
+          - generic [ref=f10e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f10e9]:
+        - link "Vehículos" [ref=f10e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f10e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f10e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f10e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f10e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f10e16]
+  - main [ref=f10e17]:
+    - generic [ref=f10e18]:
+      - paragraph [ref=f10e19]:
+        - link "← Volver a vehículos" [ref=f10e20] [cursor=pointer]:
+          - /url: /
+      - heading "AF812QO" [level=1] [ref=f10e21]
+      - paragraph [ref=f10e22]: Historial del vehículo · Ford Ranger
+    - region "Datos del vehículo" [ref=f10e23]:
+      - generic [ref=f10e24]:
+        - term [ref=f10e25]: Marca
+        - definition [ref=f10e26]: Ford
+        - term [ref=f10e27]: Modelo
+        - definition [ref=f10e28]: Ranger
+        - term [ref=f10e29]: Tipo de cliente
+        - definition [ref=f10e30]: Municipalidad
+        - term [ref=f10e31]: Cliente
+        - definition [ref=f10e32]: Municipalidad del Pilar
+        - term [ref=f10e33]: Teléfono
+        - definition [ref=f10e34]: 555-0100
+        - term [ref=f10e35]: Color
+        - definition [ref=f10e36]: Blanca
+        - term [ref=f10e37]: Dirección
+        - definition [ref=f10e38]: Rivadavia 660 Pilar
+        - term [ref=f10e39]: CUIT
+        - definition [ref=f10e40]: 30-99900582-5
+    - region "Historial de presupuestos" [ref=f10e41]:
+      - heading "Historial de presupuestos" [level=2] [ref=f10e42]
+      - article [ref=f10e43]:
+        - generic [ref=f10e44]:
+          - generic [ref=f10e45]:
+            - paragraph [ref=f10e46]: Presupuesto P-000001
+            - heading "Versión 1" [level=3] [ref=f10e47]
+          - generic [ref=f10e48]:
+            - generic [ref=f10e49]: VIGENTE
+            - generic [ref=f10e50]: Trabajo terminado
+        - region "Ejecución y cobro" [ref=f10e51]:
+          - heading "Ejecución y cobro" [level=4] [ref=f10e52]
+          - paragraph [ref=f10e53]: "Presupuesto aprobado: ARS 2987200,00"
+          - paragraph [ref=f10e54]: "Importe final cobrado: ARS 2980000,00"
+          - paragraph [ref=f10e55]: "Fecha de cierre: 16/11/2026 03:23"
+          - paragraph [ref=f10e56]: "Repuestos utilizados:"
+          - list [ref=f10e57]:
+            - listitem [ref=f10e58]: Kit de embrague Luk / SKF — cantidad 1
+            - listitem [ref=f10e59]: Actuador hidráulico Luk / SKF — cantidad 1
+            - listitem [ref=f10e60]: Reparación volante — cantidad 1
+        - generic [ref=f10e61]:
+          - paragraph [ref=f10e62]: Fecha16/11/2026 03:14
+          - paragraph [ref=f10e63]: TrabajoCambio de embrague
+        - list [ref=f10e64]:
+          - listitem [ref=f10e65]: "Kit de embrague Luk / SKF: 1 × ARS 1387000,00 = ARS 1387000,00"
+          - listitem [ref=f10e66]: "Actuador hidráulico Luk / SKF: 1 × ARS 300200,00 = ARS 300200,00"
+          - listitem [ref=f10e67]: "Reparación volante: 1 × ARS 250000,00 = ARS 250000,00Observación: Rectificado de volante, apoyo del disco y de placa"
+        - generic [ref=f10e68]:
+          - paragraph [ref=f10e69]:
+            - text: Mano de obra
+            - strong [ref=f10e70]: ARS 1050000,00
+          - paragraph [ref=f10e71]:
+            - text: Total del presupuesto
+            - strong [ref=f10e72]: ARS 2987200,00
+        - paragraph [ref=f10e73]:
+          - link "Descargar PDF" [ref=f10e74] [cursor=pointer]:
+            - /url: /presupuestos/1/pdf/
+  - contentinfo [ref=f10e75]:
+    - generic [ref=f10e76]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

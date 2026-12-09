@@ -1,0 +1,75 @@
+- generic [active] [ref=f36e1]:
+  - link "Saltar al contenido" [ref=f36e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f36e3]:
+    - generic [ref=f36e4]:
+      - link "FT MOTORS, inicio" [ref=f36e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f36e6]:
+          - generic [aria-hidden] [ref=f36e7]: FT MOTORS
+          - generic [ref=f36e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f36e9]:
+        - link "Vehículos" [ref=f36e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f36e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f36e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f36e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f36e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f36e16]
+  - main [ref=f36e17]:
+    - generic [ref=f36e18]:
+      - generic [ref=f36e19]:
+        - paragraph [ref=f36e20]: Catálogo de precios
+        - heading "Repuestos" [level=1] [ref=f36e21]
+        - paragraph [ref=f36e22]: Último precio conocido de cada repuesto. Cambiarlo aquí no modifica presupuestos, trabajos ni PDF ya emitidos.
+      - paragraph [ref=f36e23]:
+        - link "Nuevo repuesto" [ref=f36e24] [cursor=pointer]:
+          - /url: /repuestos/nuevo/
+    - region "Buscar por nombre" [ref=f36e25]:
+      - heading "Buscar por nombre" [level=2] [ref=f36e26]
+      - generic [ref=f36e27]:
+        - generic [ref=f36e28]:
+          - text: Nombre del repuesto
+          - searchbox "Nombre del repuesto" [ref=f36e29]
+        - button "Buscar" [ref=f36e30] [cursor=pointer]
+    - region "Listado" [ref=f36e31]:
+      - heading "Listado" [level=2] [ref=f36e32]
+      - table "Repuestos del catálogo de precios, en orden alfabético" [ref=f36e34]:
+        - caption [ref=f36e35]: Repuestos del catálogo de precios, en orden alfabético
+        - rowgroup [ref=f36e36]:
+          - row [ref=f36e37]:
+            - columnheader "Repuesto" [ref=f36e38]
+            - columnheader "Último precio (ARS)" [ref=f36e39]
+            - columnheader "Última actualización" [ref=f36e40]
+            - columnheader "Acciones" [ref=f36e41]
+        - rowgroup [ref=f36e42]:
+          - row [ref=f36e43]:
+            - rowheader "Bujia" [ref=f36e44]
+            - 'cell "Último precio: ARS 2000,00" [ref=f36e45]'
+            - 'cell "Última actualización: 16/11/2026 03:34" [ref=f36e46]'
+            - cell [ref=f36e47]:
+              - link "Editar Bujia" [ref=f36e48] [cursor=pointer]:
+                - /url: /repuestos/2/editar/
+                - text: Editar
+                - generic [ref=f36e49]: Bujia
+              - link "Eliminar Bujia" [ref=f36e50] [cursor=pointer]:
+                - /url: /repuestos/2/eliminar/
+                - text: Eliminar
+                - generic [ref=f36e51]: Bujia
+          - row [ref=f36e52]:
+            - rowheader "Filtro" [ref=f36e53]
+            - 'cell "Último precio: ARS 1000,00" [ref=f36e54]'
+            - 'cell "Última actualización: 16/11/2026 03:34" [ref=f36e55]'
+            - cell [ref=f36e56]:
+              - link "Editar Filtro" [ref=f36e57] [cursor=pointer]:
+                - /url: /repuestos/1/editar/
+                - text: Editar
+                - generic [ref=f36e58]: Filtro
+              - link "Eliminar Filtro" [ref=f36e59] [cursor=pointer]:
+                - /url: /repuestos/1/eliminar/
+                - text: Eliminar
+                - generic [ref=f36e60]: Filtro
+  - contentinfo [ref=f36e61]:
+    - generic [ref=f36e62]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

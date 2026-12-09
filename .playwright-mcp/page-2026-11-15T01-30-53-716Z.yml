@@ -1,0 +1,30 @@
+- generic [ref=f2e1]:
+  - link "Saltar al contenido" [ref=f2e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f2e3]:
+    - generic [ref=f2e4]:
+      - link "FT MOTORS, inicio" [ref=f2e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f2e6]:
+          - generic [aria-hidden] [ref=f2e7]: FT MOTORS
+          - generic [ref=f2e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f2e9]:
+        - link "Acceso" [ref=f2e10] [cursor=pointer]:
+          - /url: /accounts/login/
+        - button "Modo oscuro" [ref=f2e11] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f2e12]
+  - main [ref=f2e13]:
+    - region "Acceso del administrador" [ref=f2e14]:
+      - paragraph [ref=f2e15]: Área de administración
+      - heading "Acceso del administrador" [level=1] [ref=f2e16]
+      - paragraph [ref=f2e17]: Ingresa tus credenciales para gestionar los vehículos del taller.
+      - generic [ref=f2e18]:
+        - generic [ref=f2e19]:
+          - generic [ref=f2e20]: Usuario
+          - textbox "Usuario" [active] [ref=f2e21]
+        - generic [ref=f2e22]:
+          - generic [ref=f2e23]: Contraseña
+          - textbox "Contraseña" [ref=f2e24]
+        - button "Iniciar sesión" [ref=f2e25] [cursor=pointer]
+  - contentinfo [ref=f2e26]:
+    - generic [ref=f2e27]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

@@ -1,0 +1,240 @@
+- generic [active] [ref=f7e1]:
+  - link "Saltar al contenido" [ref=f7e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f7e3]:
+    - generic [ref=f7e4]:
+      - link "FT MOTORS, inicio" [ref=f7e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f7e6]:
+          - generic [aria-hidden] [ref=f7e7]: FT MOTORS
+          - generic [ref=f7e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f7e9]:
+        - link "Vehículos" [ref=f7e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f7e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Indicadores" [ref=f7e12] [cursor=pointer]:
+          - /url: /indicadores/
+        - link "Resumen mensual" [ref=f7e13] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f7e15] [cursor=pointer]
+        - button "Modo oscuro" [ref=f7e16] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f7e17]
+  - main [ref=f7e18]:
+    - generic [ref=f7e19]:
+      - paragraph [ref=f7e20]: Gestión del taller
+      - heading "Cómo va el taller" [level=1] [ref=f7e21]
+      - paragraph [ref=f7e22]: Cobros, presupuestos y trabajos del período elegido, calculados con los datos registrados en el sistema.
+    - region "Período" [ref=f7e23]:
+      - heading "Período" [level=2] [ref=f7e24]
+      - generic [ref=f7e25]:
+        - generic [ref=f7e26]:
+          - text: Período
+          - combobox "Período" [ref=f7e27]:
+            - option "Esta semana"
+            - option "Este mes"
+            - option "Últimos 3 meses"
+            - option "Últimos 6 meses" [selected]
+            - option "Últimos 12 meses"
+            - option "Este año"
+            - option "Todo el historial"
+        - generic [ref=f7e28]:
+          - text: o desde
+          - textbox "o desde" [ref=f7e29]
+        - generic [ref=f7e30]:
+          - text: hasta
+          - textbox "hasta" [ref=f7e31]
+        - button "Ver período" [ref=f7e32] [cursor=pointer]
+    - paragraph [ref=f7e33]:
+      - text: "Período mostrado:"
+      - strong [ref=f7e34]: 1 de junio de 2026 al 19 de noviembre de 2026
+    - generic "Resumen del período" [ref=f7e35]:
+      - region "Total cobrado" [ref=f7e36]:
+        - paragraph [ref=f7e37]: Total cobrado
+        - paragraph [ref=f7e38]: ARS 7.391.549,90
+        - paragraph [ref=f7e39]: En trabajos terminados del período.
+      - region "Trabajos terminados" [ref=f7e40]:
+        - paragraph [ref=f7e41]: Trabajos terminados
+        - paragraph [ref=f7e42]: "18"
+        - paragraph [ref=f7e43]: Cerrados en el período.
+      - region "Presupuestos emitidos" [ref=f7e44]:
+        - paragraph [ref=f7e45]: Presupuestos emitidos
+        - paragraph [ref=f7e46]: "50"
+        - paragraph [ref=f7e47]: 15 todavía sin respuesta.
+      - region "Presupuestos aprobados" [ref=f7e48]:
+        - paragraph [ref=f7e49]: Presupuestos aprobados
+        - paragraph [ref=f7e50]: "28"
+        - paragraph [ref=f7e51]: 80 % de los 35 que ya tuvieron respuesta.
+    - region "¿Cuánto cobramos?" [ref=f7e52]:
+      - heading "¿Cuánto cobramos?" [level=2] [ref=f7e53]
+      - generic [ref=f7e54]:
+        - article [ref=f7e55]:
+          - heading "Cobrado por mes" [level=3] [ref=f7e56]
+          - list [ref=f7e57]:
+            - 'listitem "junio de 2026: $ 1,5 M" [ref=f7e58]':
+              - generic [ref=f7e59]: $ 1,5 M
+              - generic [ref=f7e62]: jun 26
+            - 'listitem "julio de 2026: $ 1,4 M" [ref=f7e63]':
+              - generic [ref=f7e64]: $ 1,4 M
+              - generic [ref=f7e67]: jul 26
+            - 'listitem "agosto de 2026: $ 1,7 M" [ref=f7e68]':
+              - generic [ref=f7e69]: $ 1,7 M
+              - generic [ref=f7e72]: ago 26
+            - 'listitem "septiembre de 2026: $ 1,4 M" [ref=f7e73]':
+              - generic [ref=f7e74]: $ 1,4 M
+              - generic [ref=f7e77]: sep 26
+            - 'listitem "octubre de 2026: $ 1,1 M" [ref=f7e78]':
+              - generic [ref=f7e79]: $ 1,1 M
+              - generic [ref=f7e82]: oct 26
+            - 'listitem "noviembre de 2026: $ 343 mil" [ref=f7e83]':
+              - generic [ref=f7e84]: $ 343 mil
+              - generic [ref=f7e87]:
+                - text: nov 26
+                - generic [ref=f7e88]: en curso
+        - article [ref=f7e89]:
+          - heading "Cobrado por semana" [level=3] [ref=f7e90]
+          - list [ref=f7e91]:
+            - 'listitem "Semana del 28 de septiembre de 2026: $ 338 mil" [ref=f7e92]':
+              - generic [ref=f7e93]: $ 338 mil
+              - generic [ref=f7e96]: 28/09
+            - 'listitem "Semana del 5 de octubre de 2026: $ 301 mil" [ref=f7e97]':
+              - generic [ref=f7e98]: $ 301 mil
+              - generic [ref=f7e101]: 05/10
+            - 'listitem "Semana del 12 de octubre de 2026: $ 498 mil" [ref=f7e102]':
+              - generic [ref=f7e103]: $ 498 mil
+              - generic [ref=f7e106]: 12/10
+            - 'listitem "Semana del 19 de octubre de 2026: $ 0" [ref=f7e107]':
+              - generic [ref=f7e108]: $ 0
+              - generic [ref=f7e111]: 19/10
+            - 'listitem "Semana del 26 de octubre de 2026: $ 0" [ref=f7e112]':
+              - generic [ref=f7e113]: $ 0
+              - generic [ref=f7e116]: 26/10
+            - 'listitem "Semana del 2 de noviembre de 2026: $ 343 mil" [ref=f7e117]':
+              - generic [ref=f7e118]: $ 343 mil
+              - generic [ref=f7e121]: 02/11
+            - 'listitem "Semana del 9 de noviembre de 2026: $ 0" [ref=f7e122]':
+              - generic [ref=f7e123]: $ 0
+              - generic [ref=f7e126]: 09/11
+            - 'listitem "Semana del 16 de noviembre de 2026: $ 0" [ref=f7e127]':
+              - generic [ref=f7e128]: $ 0
+              - generic [ref=f7e131]:
+                - text: 16/11
+                - generic [ref=f7e132]: en curso
+          - paragraph [ref=f7e133]: Cada barra es una semana de lunes a domingo; la fecha indica el lunes. Últimas 8 semanas del período.
+      - paragraph [ref=f7e134]: "Se cuenta el importe final cobrado en la fecha de cierre del trabajo. No es ganancia: no incluye el costo de los repuestos ni otros gastos."
+    - region "¿Cuántos presupuestos hacemos y cuántos se aprueban?" [ref=f7e135]:
+      - heading "¿Cuántos presupuestos hacemos y cuántos se aprueban?" [level=2] [ref=f7e136]
+      - generic [ref=f7e137]:
+        - article [ref=f7e138]:
+          - heading "Emitidos y aprobados por mes" [level=3] [ref=f7e139]
+          - paragraph [ref=f7e140]: Emitidos Aprobados
+          - list [ref=f7e143]:
+            - 'listitem "junio de 2026: 7 emitidos, 5 aprobados" [ref=f7e144]':
+              - generic [ref=f7e145]: 7 / 5
+              - generic [ref=f7e149]: jun 26
+            - 'listitem "julio de 2026: 8 emitidos, 6 aprobados" [ref=f7e150]':
+              - generic [ref=f7e151]: 8 / 6
+              - generic [ref=f7e155]: jul 26
+            - 'listitem "agosto de 2026: 8 emitidos, 6 aprobados" [ref=f7e156]':
+              - generic [ref=f7e157]: 8 / 6
+              - generic [ref=f7e161]: ago 26
+            - 'listitem "septiembre de 2026: 9 emitidos, 5 aprobados" [ref=f7e162]':
+              - generic [ref=f7e163]: 9 / 5
+              - generic [ref=f7e167]: sep 26
+            - 'listitem "octubre de 2026: 9 emitidos, 4 aprobados" [ref=f7e168]':
+              - generic [ref=f7e169]: 9 / 4
+              - generic [ref=f7e173]: oct 26
+            - 'listitem "noviembre de 2026: 9 emitidos, 2 aprobados" [ref=f7e174]':
+              - generic [ref=f7e175]: 9 / 2
+              - generic [ref=f7e179]:
+                - text: nov 26
+                - generic [ref=f7e180]: en curso
+          - paragraph [ref=f7e181]: "Arriba de cada mes: emitidos / aprobados. Los aprobados se cuentan en el mes en que se emitió el presupuesto e incluyen los trabajos ya terminados."
+        - article [ref=f7e182]:
+          - heading "Municipalidad y particulares" [level=3] [ref=f7e183]
+          - table [ref=f7e185]:
+            - rowgroup [ref=f7e186]:
+              - row [ref=f7e187]:
+                - columnheader "Cliente" [ref=f7e188]
+                - columnheader "Emitidos" [ref=f7e189]
+                - columnheader "Aprobados" [ref=f7e190]
+                - columnheader "Sin respuesta" [ref=f7e191]
+                - columnheader "Rechazados" [ref=f7e192]
+            - rowgroup [ref=f7e193]:
+              - row [ref=f7e194]:
+                - rowheader "Municipalidad" [ref=f7e195]
+                - cell "19" [ref=f7e196]
+                - cell "10" [ref=f7e197]
+                - cell "9" [ref=f7e198]
+                - cell "0" [ref=f7e199]
+              - row [ref=f7e200]:
+                - rowheader "Particular" [ref=f7e201]
+                - cell "31" [ref=f7e202]
+                - cell "18" [ref=f7e203]
+                - cell "6" [ref=f7e204]
+                - cell "7" [ref=f7e205]
+            - rowgroup [ref=f7e206]:
+              - row [ref=f7e207]:
+                - rowheader "Total" [ref=f7e208]
+                - cell "50" [ref=f7e209]
+                - cell "28" [ref=f7e210]
+                - cell "15" [ref=f7e211]
+                - cell "7" [ref=f7e212]
+    - region "¿Qué autos atendimos y qué repuestos usamos?" [ref=f7e213]:
+      - heading "¿Qué autos atendimos y qué repuestos usamos?" [level=2] [ref=f7e214]
+      - generic [ref=f7e215]:
+        - article [ref=f7e216]:
+          - heading "Modelos que más vinieron" [level=3] [ref=f7e217]
+          - list [ref=f7e218]:
+            - listitem [ref=f7e219]:
+              - generic [ref=f7e220]: Fiat Cronos
+              - generic [ref=f7e223]: 9 presupuestos
+            - listitem [ref=f7e224]:
+              - generic [ref=f7e225]: Chevrolet Onix
+              - generic [ref=f7e228]: 8 presupuestos
+            - listitem [ref=f7e229]:
+              - generic [ref=f7e230]: Peugeot 208
+              - generic [ref=f7e233]: 8 presupuestos
+            - listitem [ref=f7e234]:
+              - generic [ref=f7e235]: Renault Sandero
+              - generic [ref=f7e238]: 6 presupuestos
+            - listitem [ref=f7e239]:
+              - generic [ref=f7e240]: Ford Ranger
+              - generic [ref=f7e243]: 5 presupuestos
+          - paragraph [ref=f7e244]: Cantidad de presupuestos emitidos por marca y modelo. Si un mismo auto tuvo dos presupuestos, cuenta dos veces.
+        - article [ref=f7e245]:
+          - heading "Repuestos más usados" [level=3] [ref=f7e246]
+          - list [ref=f7e247]:
+            - listitem [ref=f7e248]:
+              - generic [ref=f7e249]: Disco de freno delantero
+              - generic [ref=f7e252]: 18 u.
+            - listitem [ref=f7e253]:
+              - generic [ref=f7e254]: Amortiguador delantero
+              - generic [ref=f7e257]: 10 u.
+            - listitem [ref=f7e258]:
+              - generic [ref=f7e259]: Buje de parrilla
+              - generic [ref=f7e262]: 10 u.
+            - listitem [ref=f7e263]:
+              - generic [ref=f7e264]: Cazoleta delantera
+              - generic [ref=f7e267]: 10 u.
+            - listitem [ref=f7e268]:
+              - generic [ref=f7e269]: Juego de pastillas delanteras
+              - generic [ref=f7e272]: 9 u.
+            - listitem [ref=f7e273]:
+              - generic [ref=f7e274]: Líquido de frenos DOT 4
+              - generic [ref=f7e277]: 9 u.
+            - listitem [ref=f7e278]:
+              - generic [ref=f7e279]: Refrigerante
+              - generic [ref=f7e282]: 8 u.
+            - listitem [ref=f7e283]:
+              - generic [ref=f7e284]: Alineación de tren delantero
+              - generic [ref=f7e287]: 5 u.
+            - listitem [ref=f7e288]:
+              - generic [ref=f7e289]: Bomba de agua
+              - generic [ref=f7e292]: 4 u.
+            - listitem [ref=f7e293]:
+              - generic [ref=f7e294]: Kit de distribución
+              - generic [ref=f7e297]: 4 u.
+          - paragraph [ref=f7e298]: Unidades realmente usadas en los trabajos terminados del período, no las presupuestadas.
+  - contentinfo [ref=f7e299]:
+    - generic [ref=f7e300]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

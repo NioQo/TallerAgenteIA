@@ -1,0 +1,59 @@
+- generic [active] [ref=f11e1]:
+  - link "Saltar al contenido" [ref=f11e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f11e3]:
+    - generic [ref=f11e4]:
+      - link "FT MOTORS, inicio" [ref=f11e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f11e6]:
+          - generic [aria-hidden] [ref=f11e7]: FT MOTORS
+          - generic [ref=f11e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f11e9]:
+        - link "Vehículos" [ref=f11e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f11e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f11e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f11e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f11e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f11e16]
+  - main [ref=f11e17]:
+    - generic [ref=f11e19]:
+      - paragraph [ref=f11e20]: Administración
+      - heading "Resumen mensual de cobros" [level=1] [ref=f11e21]
+      - paragraph [ref=f11e22]: Consulta los trabajos terminados y los importes efectivamente cobrados.
+    - region "Filtros del resumen mensual" [ref=f11e23]:
+      - generic [ref=f11e24]:
+        - generic [ref=f11e25]:
+          - text: Mes
+          - combobox "Mes" [ref=f11e26]:
+            - option "Enero"
+            - option "Febrero"
+            - option "Marzo"
+            - option "Abril"
+            - option "Mayo"
+            - option "Junio"
+            - option "Julio"
+            - option "Agosto"
+            - option "Septiembre"
+            - option "Octubre"
+            - option "Noviembre" [selected]
+            - option "Diciembre"
+        - generic [ref=f11e27]:
+          - text: Año
+          - spinbutton "Año" [ref=f11e28]: "2026"
+        - button "Consultar período" [ref=f11e29] [cursor=pointer]
+    - paragraph [ref=f11e30]:
+      - text: "Período consultado:"
+      - strong [ref=f11e31]: 11/2026
+    - generic "Resultados del período" [ref=f11e32]:
+      - region "Trabajos terminados" [ref=f11e33]:
+        - paragraph [ref=f11e34]: Trabajos terminados
+        - paragraph [ref=f11e35]: "2"
+      - region "Total cobrado" [ref=f11e36]:
+        - paragraph [ref=f11e37]: Total cobrado
+        - paragraph [ref=f11e38]: ARS 2991500,00
+    - paragraph [ref=f11e39]: El resumen se agrupa por la fecha de cierre del trabajo e incluye el importe final cobrado, no el total estimado del presupuesto.
+  - contentinfo [ref=f11e40]:
+    - generic [ref=f11e41]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

@@ -1,0 +1,40 @@
+- generic [active] [ref=f88e1]:
+  - link "Saltar al contenido" [ref=f88e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f88e3]:
+    - generic [ref=f88e4]:
+      - link "FT MOTORS, inicio" [ref=f88e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f88e6]:
+          - generic [aria-hidden] [ref=f88e7]: FT MOTORS
+          - generic [ref=f88e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f88e9]:
+        - link "Vehículos" [ref=f88e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f88e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f88e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f88e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f88e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f88e16]
+  - main [ref=f88e17]:
+    - generic [ref=f88e18]:
+      - paragraph [ref=f88e19]:
+        - link "← Volver a repuestos" [ref=f88e20] [cursor=pointer]:
+          - /url: /repuestos/
+      - heading "Editar repuesto" [level=1] [ref=f88e21]
+      - paragraph [ref=f88e22]: "El precio guardado es solo una referencia: los presupuestos existentes conservan sus propios precios."
+    - generic [ref=f88e23]:
+      - generic [ref=f88e24]:
+        - text: Nombre del repuesto
+        - textbox "Nombre del repuesto" [ref=f88e25]: KB-hybrid390
+      - generic [ref=f88e26]:
+        - text: Precio (ARS)
+        - spinbutton "Precio (ARS)" [ref=f88e27]: "1500.00"
+      - generic [ref=f88e28]:
+        - button "Guardar cambios" [ref=f88e29] [cursor=pointer]
+        - link "Cancelar" [ref=f88e30] [cursor=pointer]:
+          - /url: /repuestos/
+  - contentinfo [ref=f88e31]:
+    - generic [ref=f88e32]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

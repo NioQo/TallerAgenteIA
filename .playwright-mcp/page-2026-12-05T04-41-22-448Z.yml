@@ -1,0 +1,242 @@
+- generic [active] [ref=f4e1]:
+  - link "Saltar al contenido" [ref=f4e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f4e3]:
+    - generic [ref=f4e4]:
+      - link "FT MOTORS, inicio" [ref=f4e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f4e6]:
+          - generic [aria-hidden] [ref=f4e7]: FT MOTORS
+          - generic [ref=f4e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f4e9]:
+        - link "Vehículos" [ref=f4e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f4e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Indicadores" [ref=f4e12] [cursor=pointer]:
+          - /url: /indicadores/
+        - link "Resumen mensual" [ref=f4e13] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f4e15] [cursor=pointer]
+        - button "Modo oscuro" [ref=f4e16] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f4e17]
+  - main [ref=f4e18]:
+    - generic [ref=f4e19]:
+      - generic [ref=f4e20]:
+        - paragraph [ref=f4e21]: Catálogo de precios
+        - heading "Repuestos" [level=1] [ref=f4e22]
+        - paragraph [ref=f4e23]: Último precio de venta y de compra de cada repuesto. Cambiarlos aquí no modifica presupuestos, trabajos ni PDF ya emitidos.
+      - paragraph [ref=f4e24]:
+        - link "Nuevo repuesto" [ref=f4e25] [cursor=pointer]:
+          - /url: /repuestos/nuevo/
+    - region "Buscar por nombre" [ref=f4e26]:
+      - heading "Buscar por nombre" [level=2] [ref=f4e27]
+      - generic [ref=f4e28]:
+        - generic [ref=f4e29]:
+          - text: Nombre del repuesto
+          - searchbox "Nombre del repuesto" [ref=f4e30]
+        - button "Buscar" [ref=f4e31] [cursor=pointer]
+    - region "Listado" [ref=f4e32]:
+      - heading "Listado" [level=2] [ref=f4e33]
+      - paragraph [ref=f4e34]: "El precio de compra y el margen son internos: no aparecen en los presupuestos. El margen es lo que se gana sobre el precio de compra."
+      - table "Repuestos del catálogo de precios, ordenados por margen de beneficio de menor a mayor" [ref=f4e36]:
+        - caption [ref=f4e37]: Repuestos del catálogo de precios, ordenados por margen de beneficio de menor a mayor
+        - rowgroup [ref=f4e38]:
+          - row [ref=f4e39]:
+            - columnheader "Repuesto" [ref=f4e40]:
+              - link "Repuesto" [ref=f4e41] [cursor=pointer]:
+                - /url: /repuestos/
+            - columnheader "Último precio de venta (ARS)" [ref=f4e42]
+            - columnheader "Último precio de compra (ARS)" [ref=f4e43]
+            - 'columnheader "Margen de beneficio (ARS y %) : ordenar de mayor a menor" [ref=f4e44]':
+              - 'link "Margen de beneficio (ARS y %) : ordenar de mayor a menor" [ref=f4e45] [cursor=pointer]':
+                - /url: /repuestos/?orden=margen_desc
+                - text: Margen de beneficio (ARS y %) ▲
+                - generic [ref=f4e46]: ": ordenar de mayor a menor"
+            - columnheader "Última actualización" [ref=f4e47]
+            - columnheader "Acciones" [ref=f4e48]
+        - rowgroup [ref=f4e49]:
+          - row [ref=f4e50]:
+            - rowheader "Líquido de frenos DOT 4" [ref=f4e51]
+            - cell "14000,00" [ref=f4e52]
+            - cell "15200,00" [ref=f4e53]
+            - cell [ref=f4e54]:
+              - text: "-1200,00 (-8 %)"
+              - strong [ref=f4e55]: pérdida
+            - cell "05/12/2026 01:39" [ref=f4e56]
+            - cell [ref=f4e57]:
+              - link "Editar Líquido de frenos DOT 4" [ref=f4e58] [cursor=pointer]:
+                - /url: /repuestos/11/editar/
+                - text: Editar
+                - generic [ref=f4e59]: Líquido de frenos DOT 4
+              - link "Eliminar Líquido de frenos DOT 4" [ref=f4e60] [cursor=pointer]:
+                - /url: /repuestos/11/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e61]: Líquido de frenos DOT 4
+          - row [ref=f4e62]:
+            - rowheader "Batería 12V 65Ah" [ref=f4e63]
+            - cell "189000,00" [ref=f4e64]
+            - cell "152000,00" [ref=f4e65]
+            - cell "37000,00 (24 %)" [ref=f4e66]
+            - cell "05/12/2026 01:39" [ref=f4e67]
+            - cell [ref=f4e68]:
+              - link "Editar Batería 12V 65Ah" [ref=f4e69] [cursor=pointer]:
+                - /url: /repuestos/9/editar/
+                - text: Editar
+                - generic [ref=f4e70]: Batería 12V 65Ah
+              - link "Eliminar Batería 12V 65Ah" [ref=f4e71] [cursor=pointer]:
+                - /url: /repuestos/9/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e72]: Batería 12V 65Ah
+          - row [ref=f4e73]:
+            - rowheader "Amortiguador delantero" [ref=f4e74]
+            - cell "95000,00" [ref=f4e75]
+            - cell "71000,00" [ref=f4e76]
+            - cell "24000,00 (34 %)" [ref=f4e77]
+            - cell "05/12/2026 01:39" [ref=f4e78]
+            - cell [ref=f4e79]:
+              - link "Editar Amortiguador delantero" [ref=f4e80] [cursor=pointer]:
+                - /url: /repuestos/8/editar/
+                - text: Editar
+                - generic [ref=f4e81]: Amortiguador delantero
+              - link "Eliminar Amortiguador delantero" [ref=f4e82] [cursor=pointer]:
+                - /url: /repuestos/8/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e83]: Amortiguador delantero
+          - row [ref=f4e84]:
+            - rowheader "Disco de freno delantero" [ref=f4e85]
+            - cell "55000,00" [ref=f4e86]
+            - cell "39000,00" [ref=f4e87]
+            - cell "16000,00 (41 %)" [ref=f4e88]
+            - cell "05/12/2026 01:39" [ref=f4e89]
+            - cell [ref=f4e90]:
+              - link "Editar Disco de freno delantero" [ref=f4e91] [cursor=pointer]:
+                - /url: /repuestos/5/editar/
+                - text: Editar
+                - generic [ref=f4e92]: Disco de freno delantero
+              - link "Eliminar Disco de freno delantero" [ref=f4e93] [cursor=pointer]:
+                - /url: /repuestos/5/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e94]: Disco de freno delantero
+          - row [ref=f4e95]:
+            - rowheader "Bomba de agua" [ref=f4e96]
+            - cell "79000,00" [ref=f4e97]
+            - cell "52000,00" [ref=f4e98]
+            - cell "27000,00 (52 %)" [ref=f4e99]
+            - cell "05/12/2026 01:39" [ref=f4e100]
+            - cell [ref=f4e101]:
+              - link "Editar Bomba de agua" [ref=f4e102] [cursor=pointer]:
+                - /url: /repuestos/7/editar/
+                - text: Editar
+                - generic [ref=f4e103]: Bomba de agua
+              - link "Eliminar Bomba de agua" [ref=f4e104] [cursor=pointer]:
+                - /url: /repuestos/7/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e105]: Bomba de agua
+          - row [ref=f4e106]:
+            - rowheader "Juego de pastillas delanteras" [ref=f4e107]
+            - cell "73000,00" [ref=f4e108]
+            - cell "48000,00" [ref=f4e109]
+            - cell "25000,00 (52 %)" [ref=f4e110]
+            - cell "05/12/2026 01:39" [ref=f4e111]
+            - cell [ref=f4e112]:
+              - link "Editar Juego de pastillas delanteras" [ref=f4e113] [cursor=pointer]:
+                - /url: /repuestos/4/editar/
+                - text: Editar
+                - generic [ref=f4e114]: Juego de pastillas delanteras
+              - link "Eliminar Juego de pastillas delanteras" [ref=f4e115] [cursor=pointer]:
+                - /url: /repuestos/4/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e116]: Juego de pastillas delanteras
+          - row [ref=f4e117]:
+            - rowheader "Filtro de aire" [ref=f4e118]
+            - cell "21000,00" [ref=f4e119]
+            - cell "13500,00" [ref=f4e120]
+            - cell "7500,00 (56 %)" [ref=f4e121]
+            - cell "05/12/2026 01:39" [ref=f4e122]
+            - cell [ref=f4e123]:
+              - link "Editar Filtro de aire" [ref=f4e124] [cursor=pointer]:
+                - /url: /repuestos/2/editar/
+                - text: Editar
+                - generic [ref=f4e125]: Filtro de aire
+              - link "Eliminar Filtro de aire" [ref=f4e126] [cursor=pointer]:
+                - /url: /repuestos/2/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e127]: Filtro de aire
+          - row [ref=f4e128]:
+            - rowheader "Correa de distribución" [ref=f4e129]
+            - cell "64000,00" [ref=f4e130]
+            - cell "41000,00" [ref=f4e131]
+            - cell "23000,00 (56 %)" [ref=f4e132]
+            - cell "05/12/2026 01:39" [ref=f4e133]
+            - cell [ref=f4e134]:
+              - link "Editar Correa de distribución" [ref=f4e135] [cursor=pointer]:
+                - /url: /repuestos/6/editar/
+                - text: Editar
+                - generic [ref=f4e136]: Correa de distribución
+              - link "Eliminar Correa de distribución" [ref=f4e137] [cursor=pointer]:
+                - /url: /repuestos/6/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e138]: Correa de distribución
+          - row [ref=f4e139]:
+            - rowheader "Aceite de motor 5W30 (litro)" [ref=f4e140]
+            - cell "15500,00" [ref=f4e141]
+            - cell "9900,00" [ref=f4e142]
+            - cell "5600,00 (57 %)" [ref=f4e143]
+            - cell "05/12/2026 01:39" [ref=f4e144]
+            - cell [ref=f4e145]:
+              - link "Editar Aceite de motor 5W30 (litro)" [ref=f4e146] [cursor=pointer]:
+                - /url: /repuestos/10/editar/
+                - text: Editar
+                - generic [ref=f4e147]: Aceite de motor 5W30 (litro)
+              - link "Eliminar Aceite de motor 5W30 (litro)" [ref=f4e148] [cursor=pointer]:
+                - /url: /repuestos/10/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e149]: Aceite de motor 5W30 (litro)
+          - row [ref=f4e150]:
+            - rowheader "Bujía de encendido" [ref=f4e151]
+            - cell "9800,00" [ref=f4e152]
+            - cell "6100,00" [ref=f4e153]
+            - cell "3700,00 (61 %)" [ref=f4e154]
+            - cell "05/12/2026 01:39" [ref=f4e155]
+            - cell [ref=f4e156]:
+              - link "Editar Bujía de encendido" [ref=f4e157] [cursor=pointer]:
+                - /url: /repuestos/3/editar/
+                - text: Editar
+                - generic [ref=f4e158]: Bujía de encendido
+              - link "Eliminar Bujía de encendido" [ref=f4e159] [cursor=pointer]:
+                - /url: /repuestos/3/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e160]: Bujía de encendido
+          - row [ref=f4e161]:
+            - rowheader "Filtro de aceite" [ref=f4e162]
+            - cell "18500,00" [ref=f4e163]
+            - cell "11200,00" [ref=f4e164]
+            - cell "7300,00 (65 %)" [ref=f4e165]
+            - cell "05/12/2026 01:39" [ref=f4e166]
+            - cell [ref=f4e167]:
+              - link "Editar Filtro de aceite" [ref=f4e168] [cursor=pointer]:
+                - /url: /repuestos/1/editar/
+                - text: Editar
+                - generic [ref=f4e169]: Filtro de aceite
+              - link "Eliminar Filtro de aceite" [ref=f4e170] [cursor=pointer]:
+                - /url: /repuestos/1/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e171]: Filtro de aceite
+          - row [ref=f4e172]:
+            - rowheader "Lámpara H4" [ref=f4e173]
+            - cell "7500,00" [ref=f4e174]
+            - cell "Sin precio de compra" [ref=f4e175]: —
+            - 'cell "Sin margen: falta el precio de compra" [ref=f4e176]': —
+            - cell "05/12/2026 01:39" [ref=f4e177]
+            - cell [ref=f4e178]:
+              - link "Editar Lámpara H4" [ref=f4e179] [cursor=pointer]:
+                - /url: /repuestos/12/editar/
+                - text: Editar
+                - generic [ref=f4e180]: Lámpara H4
+              - link "Eliminar Lámpara H4" [ref=f4e181] [cursor=pointer]:
+                - /url: /repuestos/12/eliminar/
+                - text: Eliminar
+                - generic [ref=f4e182]: Lámpara H4
+  - contentinfo [ref=f4e183]:
+    - generic [ref=f4e184]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

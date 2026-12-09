@@ -1,0 +1,76 @@
+- generic [active] [ref=f21e1]:
+  - link "Saltar al contenido" [ref=f21e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f21e3]:
+    - generic [ref=f21e4]:
+      - link "FT MOTORS, inicio" [ref=f21e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f21e6]:
+          - generic [aria-hidden] [ref=f21e7]: FT MOTORS
+          - generic [ref=f21e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f21e9]:
+        - link "Vehículos" [ref=f21e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f21e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f21e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f21e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f21e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f21e16]
+  - main [ref=f21e17]:
+    - generic [ref=f21e18]:
+      - generic [ref=f21e19]:
+        - paragraph [ref=f21e20]: Gestión del taller
+        - heading "Vehículos del taller" [level=1] [ref=f21e21]
+        - paragraph [ref=f21e22]: Presupuestos e historial de los vehículos atendidos.
+      - paragraph [ref=f21e23]:
+        - text: "Sesión:"
+        - strong [ref=f21e24]: acceptance
+    - region "Buscar y filtrar" [ref=f21e25]:
+      - heading "Buscar y filtrar" [level=2] [ref=f21e26]
+      - generic [ref=f21e27]:
+        - generic [ref=f21e28]:
+          - text: Patente
+          - textbox "Patente" [ref=f21e29]: AF812QO
+        - generic [ref=f21e30]:
+          - text: Tipo de cliente
+          - combobox "Tipo de cliente" [ref=f21e31]:
+            - option "Todos" [selected]
+            - option "Municipalidad"
+            - option "Particular"
+        - generic [ref=f21e32]:
+          - text: Fecha del presupuesto desde
+          - textbox "Fecha del presupuesto desde" [ref=f21e33]
+        - generic [ref=f21e34]:
+          - text: hasta
+          - textbox "hasta" [ref=f21e35]
+        - button "Buscar y filtrar" [ref=f21e36] [cursor=pointer]
+        - link "Limpiar filtros" [ref=f21e37] [cursor=pointer]:
+          - /url: /
+    - paragraph [ref=f21e38]:
+      - button "Exportar datos (CSV)" [ref=f21e39] [cursor=pointer]
+    - region "Presupuestos encontrados" [ref=f21e40]:
+      - heading "Presupuestos encontrados" [level=2] [ref=f21e41]
+      - list [ref=f21e42]:
+        - listitem [ref=f21e43]:
+          - generic [ref=f21e44]: 16/11/2026
+          - generic [ref=f21e45]:
+            - strong [ref=f21e46]: P-000001
+            - generic [ref=f21e47]: AF812QO · Municipalidad
+          - link "Ver historial" [ref=f21e48] [cursor=pointer]:
+            - /url: /vehiculos/1/
+    - region "Vehículos" [ref=f21e49]:
+      - heading "Vehículos" [level=2] [ref=f21e50]
+      - list [ref=f21e51]:
+        - listitem [ref=f21e52]:
+          - generic [ref=f21e53]:
+            - link [ref=f21e54] [cursor=pointer]:
+              - /url: /vehiculos/1/
+              - strong [ref=f21e55]: AF812QO
+            - generic [ref=f21e56]: Ford Ranger · Municipalidad
+          - link "Abrir historial" [ref=f21e57] [cursor=pointer]:
+            - /url: /vehiculos/1/
+            - text: Abrir historial →
+  - contentinfo [ref=f21e58]:
+    - generic [ref=f21e59]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

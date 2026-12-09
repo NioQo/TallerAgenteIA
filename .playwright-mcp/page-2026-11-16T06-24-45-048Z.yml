@@ -1,0 +1,88 @@
+- generic [active] [ref=f13e1]:
+  - link "Saltar al contenido" [ref=f13e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f13e3]:
+    - generic [ref=f13e4]:
+      - link "FT MOTORS, inicio" [ref=f13e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f13e6]:
+          - generic [aria-hidden] [ref=f13e7]: FT MOTORS
+          - generic [ref=f13e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f13e9]:
+        - link "Vehículos" [ref=f13e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f13e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f13e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f13e14] [cursor=pointer]
+        - button "Modo claro" [ref=f13e15] [cursor=pointer]: ☀ Modo claro
+      - status [ref=f13e16]
+  - main [ref=f13e17]:
+    - generic [ref=f13e18]:
+      - generic [ref=f13e19]:
+        - paragraph [ref=f13e20]: Catálogo de precios
+        - heading "Repuestos" [level=1] [ref=f13e21]
+        - paragraph [ref=f13e22]: Último precio conocido de cada repuesto. Cambiarlo aquí no modifica presupuestos, trabajos ni PDF ya emitidos.
+      - paragraph [ref=f13e23]:
+        - link "Nuevo repuesto" [ref=f13e24] [cursor=pointer]:
+          - /url: /repuestos/nuevo/
+    - region "Buscar por nombre" [ref=f13e25]:
+      - heading "Buscar por nombre" [level=2] [ref=f13e26]
+      - generic [ref=f13e27]:
+        - generic [ref=f13e28]:
+          - text: Nombre del repuesto
+          - searchbox "Nombre del repuesto" [ref=f13e29]
+        - button "Buscar" [ref=f13e30] [cursor=pointer]
+    - region "Listado" [ref=f13e31]:
+      - heading "Listado" [level=2] [ref=f13e32]
+      - table "Repuestos del catálogo de precios, en orden alfabético" [ref=f13e34]:
+        - caption [ref=f13e35]: Repuestos del catálogo de precios, en orden alfabético
+        - rowgroup [ref=f13e36]:
+          - row [ref=f13e37]:
+            - columnheader "Repuesto" [ref=f13e38]
+            - columnheader "Último precio (ARS)" [ref=f13e39]
+            - columnheader "Última actualización" [ref=f13e40]
+            - columnheader "Acciones" [ref=f13e41]
+        - rowgroup [ref=f13e42]:
+          - row [ref=f13e43]:
+            - rowheader "Actuador hidráulico Luk / SKF" [ref=f13e44]
+            - cell "300200,00" [ref=f13e45]
+            - cell "16/11/2026 03:16" [ref=f13e46]
+            - cell [ref=f13e47]:
+              - link "Editar Actuador hidráulico Luk / SKF" [ref=f13e48] [cursor=pointer]:
+                - /url: /repuestos/7/editar/
+                - text: Editar
+                - generic [ref=f13e49]: Actuador hidráulico Luk / SKF
+              - link "Eliminar Actuador hidráulico Luk / SKF" [ref=f13e50] [cursor=pointer]:
+                - /url: /repuestos/7/eliminar/
+                - text: Eliminar
+                - generic [ref=f13e51]: Actuador hidráulico Luk / SKF
+          - row [ref=f13e52]:
+            - rowheader "Kit de embrague Luk / SKF" [ref=f13e53]
+            - cell "1387000,00" [ref=f13e54]
+            - cell "16/11/2026 03:16" [ref=f13e55]
+            - cell [ref=f13e56]:
+              - link "Editar Kit de embrague Luk / SKF" [ref=f13e57] [cursor=pointer]:
+                - /url: /repuestos/6/editar/
+                - text: Editar
+                - generic [ref=f13e58]: Kit de embrague Luk / SKF
+              - link "Eliminar Kit de embrague Luk / SKF" [ref=f13e59] [cursor=pointer]:
+                - /url: /repuestos/6/eliminar/
+                - text: Eliminar
+                - generic [ref=f13e60]: Kit de embrague Luk / SKF
+          - row [ref=f13e61]:
+            - rowheader "Reparación volante" [ref=f13e62]
+            - cell "250000,00" [ref=f13e63]
+            - cell "16/11/2026 03:16" [ref=f13e64]
+            - cell [ref=f13e65]:
+              - link "Editar Reparación volante" [ref=f13e66] [cursor=pointer]:
+                - /url: /repuestos/8/editar/
+                - text: Editar
+                - generic [ref=f13e67]: Reparación volante
+              - link "Eliminar Reparación volante" [ref=f13e68] [cursor=pointer]:
+                - /url: /repuestos/8/eliminar/
+                - text: Eliminar
+                - generic [ref=f13e69]: Reparación volante
+  - contentinfo [ref=f13e70]:
+    - generic [ref=f13e71]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

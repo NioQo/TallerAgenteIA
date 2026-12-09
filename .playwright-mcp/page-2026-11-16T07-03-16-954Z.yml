@@ -1,0 +1,88 @@
+- generic [active] [ref=f85e1]:
+  - link "Saltar al contenido" [ref=f85e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f85e3]:
+    - generic [ref=f85e4]:
+      - link "FT MOTORS, inicio" [ref=f85e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f85e6]:
+          - generic [aria-hidden] [ref=f85e7]: FT MOTORS
+          - generic [ref=f85e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f85e9]:
+        - link "Vehículos" [ref=f85e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f85e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f85e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f85e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f85e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f85e16]
+  - main [ref=f85e17]:
+    - generic [ref=f85e18]:
+      - generic [ref=f85e19]:
+        - paragraph [ref=f85e20]: Catálogo de precios
+        - heading "Repuestos" [level=1] [ref=f85e21]
+        - paragraph [ref=f85e22]: Último precio conocido de cada repuesto. Cambiarlo aquí no modifica presupuestos, trabajos ni PDF ya emitidos.
+      - paragraph [ref=f85e23]:
+        - link "Nuevo repuesto" [ref=f85e24] [cursor=pointer]:
+          - /url: /repuestos/nuevo/
+    - region "Buscar por nombre" [ref=f85e25]:
+      - heading "Buscar por nombre" [level=2] [ref=f85e26]
+      - generic [ref=f85e27]:
+        - generic [ref=f85e28]:
+          - text: Nombre del repuesto
+          - searchbox "Nombre del repuesto" [ref=f85e29]
+        - button "Buscar" [ref=f85e30] [cursor=pointer]
+    - region "Listado" [ref=f85e31]:
+      - heading "Listado" [level=2] [ref=f85e32]
+      - table "Repuestos del catálogo de precios, en orden alfabético" [ref=f85e34]:
+        - caption [ref=f85e35]: Repuestos del catálogo de precios, en orden alfabético
+        - rowgroup [ref=f85e36]:
+          - row [ref=f85e37]:
+            - columnheader "Repuesto" [ref=f85e38]
+            - columnheader "Último precio (ARS)" [ref=f85e39]
+            - columnheader "Última actualización" [ref=f85e40]
+            - columnheader "Acciones" [ref=f85e41]
+        - rowgroup [ref=f85e42]:
+          - row [ref=f85e43]:
+            - rowheader "Filtro" [ref=f85e44]
+            - 'cell "Último precio: ARS 1000,00" [ref=f85e45]'
+            - 'cell "Última actualización: 16/11/2026 04:01" [ref=f85e46]'
+            - cell [ref=f85e47]:
+              - link "Editar Filtro" [ref=f85e48] [cursor=pointer]:
+                - /url: /repuestos/1/editar/
+                - text: Editar
+                - generic [ref=f85e49]: Filtro
+              - link "Eliminar Filtro" [ref=f85e50] [cursor=pointer]:
+                - /url: /repuestos/1/eliminar/
+                - text: Eliminar
+                - generic [ref=f85e51]: Filtro
+          - row [ref=f85e52]:
+            - rowheader "KB-dark-320" [ref=f85e53]
+            - 'cell "Último precio: ARS 1234,50" [ref=f85e54]'
+            - 'cell "Última actualización: 16/11/2026 04:01" [ref=f85e55]'
+            - cell [ref=f85e56]:
+              - link "Editar KB-dark-320" [ref=f85e57] [cursor=pointer]:
+                - /url: /repuestos/2/editar/
+                - text: Editar
+                - generic [ref=f85e58]: KB-dark-320
+              - link "Eliminar KB-dark-320" [ref=f85e59] [cursor=pointer]:
+                - /url: /repuestos/2/eliminar/
+                - text: Eliminar
+                - generic [ref=f85e60]: KB-dark-320
+          - row [ref=f85e61]:
+            - rowheader "Keyboard desktop dark" [ref=f85e62]
+            - 'cell "Último precio: ARS 1500,00" [ref=f85e63]'
+            - 'cell "Última actualización: 16/11/2026 04:02" [ref=f85e64]'
+            - cell [ref=f85e65]:
+              - link "Editar Keyboard desktop dark" [ref=f85e66] [cursor=pointer]:
+                - /url: /repuestos/3/editar/
+                - text: Editar
+                - generic [ref=f85e67]: Keyboard desktop dark
+              - link "Eliminar Keyboard desktop dark" [ref=f85e68] [cursor=pointer]:
+                - /url: /repuestos/3/eliminar/
+                - text: Eliminar
+                - generic [ref=f85e69]: Keyboard desktop dark
+  - contentinfo [ref=f85e70]:
+    - generic [ref=f85e71]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

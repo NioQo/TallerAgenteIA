@@ -1,0 +1,40 @@
+- generic [active] [ref=f16e1]:
+  - link "Saltar al contenido" [ref=f16e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f16e3]:
+    - generic [ref=f16e4]:
+      - link "FT MOTORS, inicio" [ref=f16e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f16e6]:
+          - generic [aria-hidden] [ref=f16e7]: FT MOTORS
+          - generic [ref=f16e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f16e9]:
+        - link "Vehículos" [ref=f16e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f16e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f16e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f16e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f16e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f16e16]
+  - main [ref=f16e17]:
+    - generic [ref=f16e18]:
+      - paragraph [ref=f16e19]:
+        - link "← Volver a repuestos" [ref=f16e20] [cursor=pointer]:
+          - /url: /repuestos/
+      - heading "Editar repuesto" [level=1] [ref=f16e21]
+      - paragraph [ref=f16e22]: "El precio guardado es solo una referencia: los presupuestos existentes conservan sus propios precios."
+    - generic [ref=f16e23]:
+      - generic [ref=f16e24]:
+        - text: Nombre del repuesto
+        - textbox "Nombre del repuesto" [ref=f16e25]: Actuador hidráulico Luk / SKF
+      - generic [ref=f16e26]:
+        - text: Precio (ARS)
+        - spinbutton "Precio (ARS)" [ref=f16e27]: "300200.00"
+      - generic [ref=f16e28]:
+        - button "Guardar cambios" [ref=f16e29] [cursor=pointer]
+        - link "Cancelar" [ref=f16e30] [cursor=pointer]:
+          - /url: /repuestos/
+  - contentinfo [ref=f16e31]:
+    - generic [ref=f16e32]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

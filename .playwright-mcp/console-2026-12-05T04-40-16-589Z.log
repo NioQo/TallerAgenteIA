@@ -1,0 +1,4 @@
+[     172ms] [ERROR] Failed to load resource: the server responded with a status of 404 (File not found) @ http://127.0.0.1:8765/static/tallerweb/theme.js:1
+[     251ms] [ERROR] Failed to load resource: the server responded with a status of 404 (File not found) @ http://127.0.0.1:8765/fonts/BarlowCondensed-ExtraBoldItalic.ttf:1
+[     251ms] [ERROR] Failed to load resource: the server responded with a status of 404 (File not found) @ http://127.0.0.1:8765/fonts/BarlowCondensed-SemiBold.ttf:1
+[     260ms] [ERROR] Failed to load resource: the server responded with a status of 404 (File not found) @ http://127.0.0.1:8765/static/tallerweb/favicon.svg:1

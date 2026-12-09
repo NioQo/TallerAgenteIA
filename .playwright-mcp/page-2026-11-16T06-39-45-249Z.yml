@@ -1,0 +1,101 @@
+- generic [active] [ref=f41e1]:
+  - link "Saltar al contenido" [ref=f41e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f41e3]:
+    - generic [ref=f41e4]:
+      - link "FT MOTORS, inicio" [ref=f41e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f41e6]:
+          - generic [aria-hidden] [ref=f41e7]: FT MOTORS
+          - generic [ref=f41e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f41e9]:
+        - link "Vehículos" [ref=f41e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f41e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f41e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f41e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f41e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f41e16]
+  - main [ref=f41e17]:
+    - generic [ref=f41e18]:
+      - generic [ref=f41e19]:
+        - paragraph [ref=f41e20]: Catálogo de precios
+        - heading "Repuestos" [level=1] [ref=f41e21]
+        - paragraph [ref=f41e22]: Último precio conocido de cada repuesto. Cambiarlo aquí no modifica presupuestos, trabajos ni PDF ya emitidos.
+      - paragraph [ref=f41e23]:
+        - link "Nuevo repuesto" [ref=f41e24] [cursor=pointer]:
+          - /url: /repuestos/nuevo/
+    - region "Buscar por nombre" [ref=f41e25]:
+      - heading "Buscar por nombre" [level=2] [ref=f41e26]
+      - generic [ref=f41e27]:
+        - generic [ref=f41e28]:
+          - text: Nombre del repuesto
+          - searchbox "Nombre del repuesto" [ref=f41e29]
+        - button "Buscar" [ref=f41e30] [cursor=pointer]
+    - region "Listado" [ref=f41e31]:
+      - heading "Listado" [level=2] [ref=f41e32]
+      - table "Repuestos del catálogo de precios, en orden alfabético" [ref=f41e34]:
+        - caption [ref=f41e35]: Repuestos del catálogo de precios, en orden alfabético
+        - rowgroup [ref=f41e36]:
+          - row [ref=f41e37]:
+            - columnheader "Repuesto" [ref=f41e38]
+            - columnheader "Último precio (ARS)" [ref=f41e39]
+            - columnheader "Última actualización" [ref=f41e40]
+            - columnheader "Acciones" [ref=f41e41]
+        - rowgroup [ref=f41e42]:
+          - row [ref=f41e43]:
+            - rowheader "Acceso dark-768" [ref=f41e44]
+            - cell "2500,00" [ref=f41e45]
+            - cell "16/11/2026 03:39" [ref=f41e46]
+            - cell [ref=f41e47]:
+              - link "Editar Acceso dark-768" [ref=f41e48] [cursor=pointer]:
+                - /url: /repuestos/5/editar/
+                - text: Editar
+                - generic [ref=f41e49]: Acceso dark-768
+              - link "Eliminar Acceso dark-768" [ref=f41e50] [cursor=pointer]:
+                - /url: /repuestos/5/eliminar/
+                - text: Eliminar
+                - generic [ref=f41e51]: Acceso dark-768
+          - row [ref=f41e52]:
+            - rowheader "Bujia" [ref=f41e53]
+            - cell "2000,00" [ref=f41e54]
+            - cell "16/11/2026 03:34" [ref=f41e55]
+            - cell [ref=f41e56]:
+              - link "Editar Bujia" [ref=f41e57] [cursor=pointer]:
+                - /url: /repuestos/2/editar/
+                - text: Editar
+                - generic [ref=f41e58]: Bujia
+              - link "Eliminar Bujia" [ref=f41e59] [cursor=pointer]:
+                - /url: /repuestos/2/eliminar/
+                - text: Eliminar
+                - generic [ref=f41e60]: Bujia
+          - row [ref=f41e61]:
+            - rowheader "Filtro" [ref=f41e62]
+            - cell "1000,00" [ref=f41e63]
+            - cell "16/11/2026 03:34" [ref=f41e64]
+            - cell [ref=f41e65]:
+              - link "Editar Filtro" [ref=f41e66] [cursor=pointer]:
+                - /url: /repuestos/1/editar/
+                - text: Editar
+                - generic [ref=f41e67]: Filtro
+              - link "Eliminar Filtro" [ref=f41e68] [cursor=pointer]:
+                - /url: /repuestos/1/eliminar/
+                - text: Eliminar
+                - generic [ref=f41e69]: Filtro
+          - row [ref=f41e70]:
+            - rowheader "Teclado dark 768" [ref=f41e71]
+            - cell "2500,00" [ref=f41e72]
+            - cell "16/11/2026 03:39" [ref=f41e73]
+            - cell [ref=f41e74]:
+              - link "Editar Teclado dark 768" [ref=f41e75] [cursor=pointer]:
+                - /url: /repuestos/6/editar/
+                - text: Editar
+                - generic [ref=f41e76]: Teclado dark 768
+              - link "Eliminar Teclado dark 768" [ref=f41e77] [cursor=pointer]:
+                - /url: /repuestos/6/eliminar/
+                - text: Eliminar
+                - generic [ref=f41e78]: Teclado dark 768
+  - contentinfo [ref=f41e79]:
+    - generic [ref=f41e80]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017

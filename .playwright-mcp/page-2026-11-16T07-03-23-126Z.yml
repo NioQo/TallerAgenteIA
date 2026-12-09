@@ -1,0 +1,38 @@
+- generic [active] [ref=f90e1]:
+  - link "Saltar al contenido" [ref=f90e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f90e3]:
+    - generic [ref=f90e4]:
+      - link "FT MOTORS, inicio" [ref=f90e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f90e6]:
+          - generic [aria-hidden] [ref=f90e7]: FT MOTORS
+          - generic [ref=f90e8]: Tu vehículo en manos expertas
+      - navigation "Navegación principal" [ref=f90e9]:
+        - link "Vehículos" [ref=f90e10] [cursor=pointer]:
+          - /url: /
+        - link "Repuestos" [ref=f90e11] [cursor=pointer]:
+          - /url: /repuestos/
+        - link "Resumen mensual" [ref=f90e12] [cursor=pointer]:
+          - /url: /resumen-mensual/
+        - button "Cerrar sesión" [ref=f90e14] [cursor=pointer]
+        - button "Modo oscuro" [ref=f90e15] [cursor=pointer]: ☾ Modo oscuro
+      - status [ref=f90e16]
+  - main [ref=f90e17]:
+    - generic [ref=f90e18]:
+      - paragraph [ref=f90e19]:
+        - link "← Volver a repuestos" [ref=f90e20] [cursor=pointer]:
+          - /url: /repuestos/
+      - heading "Eliminar repuesto" [level=1] [ref=f90e21]
+    - generic [ref=f90e22]:
+      - paragraph [ref=f90e23]:
+        - text: ¿Eliminar
+        - strong [ref=f90e24]: KB-hybrid390-EDIT
+        - text: (ARS 2500,00) del catálogo de precios?
+      - paragraph [ref=f90e25]: Dejará de sugerirse. Los presupuestos, trabajos y PDF existentes no cambian.
+      - generic [ref=f90e26]:
+        - button "Sí, eliminar" [ref=f90e27] [cursor=pointer]
+        - link "Cancelar" [ref=f90e28] [cursor=pointer]:
+          - /url: /repuestos/
+  - contentinfo [ref=f90e29]:
+    - generic [ref=f90e30]: FT MOTORS · Tu vehículo en manos expertas · Av. Dardo Rocha 1891 (Ruta 25), Pilar, Buenos Aires · +54 9 11 5429 6017
